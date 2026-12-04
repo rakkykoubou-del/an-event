@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>〇〇〇庵 イベント（オフライン見本）</title>
+<style>
+:root{
+  --bg:#f7f3ea; --card:#ffffff; --ink:#1f1f1f; --sub:#4a4a4a; --line:#cfc6b4;
+  --ai:#1d4e89; --ai-weak:#e3ecf7; --red:#b3261e; --red-weak:#fbe4e2; --green:#1f6b3a; --green-weak:#e2f2e7;
+  --amber:#8a5a00; --amber-weak:#fff1d0;
+  --fs:20px;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 120px}
+header.top{background:var(--ai);color:#fff;padding:12px 14px}
+header.top h1{margin:0;font-size:1.3rem;letter-spacing:.05em}
+header.top .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:.85rem}
+header.top select,header.top button{background:#fff;color:var(--ink);border:0;border-radius:10px;padding:6px 10px;min-height:44px}
+.demo{background:var(--amber-weak);color:var(--amber);border-bottom:2px solid #e6c97a;padding:8px 14px;font-size:.8rem}
+.demo b{font-weight:700}
+h2{font-size:1.25rem;margin:18px 0 10px;border-left:8px solid var(--ai);padding-left:10px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h3{margin:0 0 4px;font-size:1.15rem}
+.meta{color:var(--sub);font-size:.9rem}
+.badge{display:inline-block;border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:700;margin:2px 4px 2px 0}
+.b-red{background:var(--red-weak);color:var(--red);border:2px solid var(--red)}
+.b-amber{background:var(--amber-weak);color:var(--amber);border:2px solid var(--amber)}
+.b-green{background:var(--green-weak);color:var(--green);border:2px solid var(--green)}
+.b-gray{background:#eee;color:#444;border:2px solid #999}
+.b-ai{background:var(--ai-weak);color:var(--ai);border:2px solid var(--ai)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:56px;padding:8px 18px;border-radius:14px;border:2px solid var(--ai);background:var(--ai);color:#fff;font-weight:700;font-size:1rem}
+.btn.sub{background:#fff;color:var(--ai)}
+.btn.red{background:#fff;color:var(--red);border-color:var(--red)}
+.btn.green{background:var(--green);border-color:var(--green)}
+.btn.wide{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.big-add{width:100%;min-height:68px;font-size:1.15rem;margin:8px 0 4px}
+/* 上タブ（B案） */
+nav.toptabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0}
+nav.toptabs button{min-height:64px;border:2px solid var(--ai);background:#fff;color:var(--ai);border-radius:12px;font-weight:700;font-size:.75rem;padding:4px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;line-height:1.2}
+nav.toptabs button .ic{font-size:1.2rem}
+nav.toptabs button[aria-current="page"]{background:var(--ai);color:#fff}
+/* カレンダー */
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.cal .dow{text-align:center;font-weight:700;font-size:.8rem;padding:4px 0}
+.cal .d{min-height:60px;border:2px solid var(--line);border-radius:10px;background:#fff;padding:2px;text-align:center;font-weight:700}
+.cal .d.has{border-color:var(--ai);background:var(--ai-weak)}
+.cal .d.today{outline:3px solid var(--red)}
+.cal .d.sel{background:var(--ai);color:#fff}
+.cal .d .dot{display:block;font-size:.7rem;font-weight:700}
+.cal .empty{min-height:60px}
+.sun{color:var(--red)} .sat{color:var(--ai)}
+/* 横スクロール */
+.slider{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.slide{flex:0 0 100%;scroll-snap-align:center;background:#fff;border:2px solid var(--line);border-radius:18px;position:relative}
+.slide .ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#ddd;border-radius:16px 16px 0 0}
+.slider{padding-top:16px}
+.card.new{position:relative;margin-top:22px}
+.card.new,.slide.new{border:3px solid #f6c1cc}
+.newtag{position:absolute;top:-.85em;left:14px;background:#fff;color:#d32f2f;border:2px solid #f6c1cc;font-weight:800;font-size:.9rem;letter-spacing:.08em;padding:2px 12px;border-radius:999px;line-height:1.4;box-shadow:0 0 0 3px var(--bg,#fff)}
+.slide .body{padding:14px;overflow-wrap:anywhere}
+.dots{text-align:center;font-size:.85rem;color:var(--sub)}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+/* 表 */
+.arow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:8px 4px;font-size:.95rem}
+.arow .an{font-weight:700;margin-right:4px}
+.arow .ab{margin-left:auto;white-space:nowrap}
+.count{font-size:1.6rem;font-weight:700}
+/* フォーム */
+label.f{display:block;font-weight:700;margin-top:12px}
+label.f small{font-weight:400;color:var(--sub)}
+input.t,textarea.t,select.t{width:100%;min-height:56px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;margin-top:4px}
+textarea.t{min-height:110px}
+input.t:focus,textarea.t:focus,select.t:focus{outline:3px solid var(--ai);border-color:var(--ai)}
+.err{color:var(--red);font-weight:700;font-size:.9rem}
+.note{background:var(--ai-weak);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-top:10px}
+.warn{background:var(--red-weak);border:2px solid var(--red);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-top:10px}
+.preview{border:3px dashed var(--ai);border-radius:18px;padding:12px;background:#fff}
+.linkbox{display:flex;align-items:center;gap:8px;border:2px solid var(--amber);background:var(--amber-weak);border-radius:12px;padding:10px;margin-top:10px;font-size:.9rem}
+/* 通知 */
+.notice{border-radius:14px;padding:12px;margin:10px 0;font-weight:700;font-size:.95rem}
+.notice.amber{background:var(--amber-weak);border:2px solid var(--amber);color:var(--amber)}
+.notice.red{background:var(--red-weak);border:2px solid var(--red);color:var(--red)}
+/* モーダル */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal-bg.on{display:flex}
+.modal{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:18px;max-height:90vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;z-index:60;display:none;max-width:90%;font-size:.95rem}
+a.btn,label.btn{text-decoration:none;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.tile{border:3px solid transparent;border-radius:12px;min-height:72px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#1f1f1f}
+.tile .te{font-size:1.7rem;line-height:1.2}
+.tile .tn{font-size:.7rem;font-weight:700;line-height:1.15;text-align:center;white-space:pre-line}
+.tile.on{border-color:var(--ai);box-shadow:0 0 0 3px var(--ai)}
+.req{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--red-weak);color:var(--red);font-size:.7rem;font-weight:700;vertical-align:middle}
+.pre{white-space:pre-wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="demo" id="banner" role="status">読み込み中…</div>
+<header class="top">
+  <h1>〇〇〇庵 イベント</h1>
+  <div class="row">
+    <span style="width:100%">いまの立場</span>
+    <span style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap">
+      <select id="mode" aria-label="立場（主催か参加か）">
+        <option value="">立場を選ぶ</option>
+        <option value="参加">参加</option>
+        <option value="主催">主催</option>
+      </select>
+      <b>／</b>
+      <select id="who" aria-label="名前"></select>
+    </span>
+    <button id="nameBtn">名前の登録・削除</button>
+    <span style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap" role="group" aria-label="文字の大きさ">
+      <span>文字</span>
+      <button id="fsDown" aria-label="文字を小さく">小さく</button>
+      <b id="fsNow" aria-live="polite">小</b>
+      <button id="fsUp" aria-label="文字を大きく">大きく</button>
+    </span>
+  </div>
+</header>
+<div class="wrap">
+  <div id="topnav"></div>
+  <main id="main"></main>
+</div>
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="photoIn" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
+<input type="file" id="picIn" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
+
+<script>
+/* ===== オフライン見本の「保存係」 =====
+   ネットを使わず、このスマホの中（ブラウザの保存場所 IndexedDB）にだけ保存する。
+   控えは「ファイルに書き出す」で .json ファイルにし、「ファイルから読み込む」で戻す。
+   外へ送る仕組みは一切ない（上の CSP でも通信を止めている）。 */
+(function(){
+  const COLS=["events","att","members","pics","config"];
+  const KEY="an_event_offline_v1", DBN="an_event_offline", ST="kv";
+  const MAX_IMPORT=30*1024*1024;            // 読み込むファイルは30MBまで
+  let data=null, subs={}, saveTimer=null;
+  COLS.forEach(c=>subs[c]=[]);
+  const OFF=window.__OFF={mode:"…",dirty:false,lastExport:null,lastChange:null};
+
+  /* ---- 見本のデータ（開いた日を基準に日付を作る） ---- */
+  function seed(){
+    const base=new Date();base.setHours(12,0,0,0);
+    const d=n=>{const x=new Date(base);x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+    const ev=(o,dd,dl,po)=>Object.assign({cancelNote:"",canceled:false,returnNote:"",photo:"",link:"",capNote:"",sample:true},o,{date:d(dd),deadline:d(dl),posted:d(po)});
+    const names=["はなこ","いちろう","かずこ","しげる","みよ","まさる","はるえ","おさむ","ふみこ","まこと"];
+    const members={};names.forEach((n,i)=>members["sm0"+i]={name:n,t:1794400000000+i});
+    const events={
+      se1:ev({title:"秋のお茶会",time:"14:00〜16:00",place:"庵 和室",fee:"500円（お菓子代）",bring:"なし",cap:15,host:"庵の管理者",body:"抹茶と季節の和菓子を楽しみます。初めての方も歓迎です。",emoji:"🍵",c1:"#c9e4c5",c2:"#7fb77e",status:"公開"},-10,-11,-24),
+      se3:ev({title:"みんなで庭の手入れの会",time:"9:00〜11:00",place:"庵 庭",fee:"無料",bring:"軍手・飲み物",cap:0,capNote:"どなたでも歓迎",host:"庵の管理者",body:"落ち葉はきと冬じたく。終わったら甘酒をふるまいます。",emoji:"🍂",c1:"#e8d5b5",c2:"#b5651d",status:"公開"},3,1,-7),
+      se2:ev({title:"そば打ち体験",time:"10:00〜13:00",place:"庵 台所",fee:"1,000円（材料費）",bring:"エプロン・三角巾",cap:8,host:"しげる",body:"打ったそばをその場でいただきます。",emoji:"🍳",c1:"#f3e1c0",c2:"#d4a373",status:"公開"},5,2,-5),
+      se4:ev({title:"写真の鑑賞会",time:"13:30〜15:00",place:"庵 広間",fee:"無料",bring:"見せたい写真（スマホでも可）",cap:12,host:"はなこ",body:"旅行や孫の写真など、自由に持ち寄って話しましょう。",emoji:"📷",c1:"#d7e3fc",c2:"#8faadc",status:"公開"},11,8,-4),
+      se5:ev({title:"年忘れ お団子づくり",time:"10:00〜14:00",place:"庵 台所",fee:"300円",bring:"エプロン・持ち帰り用の容器",cap:30,host:"庵の管理者",body:"白玉だんごをみんなで丸めて、みたらしとあんこで味わいます。お子さん・お孫さんも歓迎。",emoji:"🍡",c1:"#fde2e4",c2:"#e5989b",status:"公開"},18,13,-14),
+      se6:ev({title:"盤上ゲームの集い",time:"13:00〜16:00",place:"庵 和室",fee:"無料",bring:"なし",cap:8,host:"まさる",body:"囲碁・将棋・オセロなど。初めての方も歓迎。道具は庵にあります。",emoji:"♟️",c1:"#e6e6e6",c2:"#9e9e9e",status:"確認待ち"},25,22,-2)
+    };
+    const att={};
+    const A=(ev,n,s,i)=>{att[ev+"__s"+i]={ev,n,s,late:false,t:1794400000000+i,sample:true}};
+    A("se1","いちろう","参加",1);A("se1","かずこ","参加",2);A("se1","みよ","参加",3);A("se1","はるえ","キャンセル",4);
+    A("se2","まさる","参加",5);A("se2","おさむ","参加",6);A("se2","ふみこ","参加",7);A("se2","まこと","参加",8);A("se2","いちろう","参加",9);
+    A("se3","はなこ","参加",10);A("se3","おさむ","参加",11);
+    A("se4","まこと","参加",12);A("se4","はるえ","参加",13);A("se4","かずこ","参加",14);
+    A("se5","いちろう","参加",15);
+    return {events,att,members,pics:{},config:{}};
+  }
+
+  /* ---- スマホの中への保存（IndexedDB → だめなら localStorage → だめなら画面の中だけ） ---- */
+  let idb=null;
+  function openIdb(){return new Promise(res=>{
+    try{const r=indexedDB.open(DBN,1);
+      r.onupgradeneeded=()=>{r.result.createObjectStore(ST)};
+      r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null);
+    }catch(e){res(null)}
+  })}
+  function idbGet(k){return new Promise(res=>{try{const q=idb.transaction(ST,"readonly").objectStore(ST).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)}catch(e){res(undefined)}})}
+  function idbPut(k,v){return new Promise(res=>{try{const t=idb.transaction(ST,"readwrite");t.objectStore(ST).put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false);t.onabort=()=>res(false)}catch(e){res(false)}})}
+  async function persist(){
+    const pack={data,lastExport:OFF.lastExport,lastChange:OFF.lastChange};
+    if(OFF.mode==="idb"){if(await idbPut(KEY,pack))return}
+    if(OFF.mode!=="mem"){try{localStorage.setItem(KEY,JSON.stringify(pack));OFF.mode="ls";return}catch(e){}}
+    OFF.mode="mem";
+    if(window.setBanner)try{setBanner()}catch(e){}
+  }
+  function schedule(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,300)}
+  function changed(){OFF.lastChange=Date.now();OFF.dirty=true;schedule();if(window.setBanner)try{setBanner()}catch(e){}}
+
+  const clone=v=>JSON.parse(JSON.stringify(v));
+  const snap=c=>({docs:Object.entries(data[c]).map(([id,v])=>({id,exists:true,data:()=>v})),metadata:{fromCache:false}});
+  const fire=c=>setTimeout(()=>subs[c].forEach(f=>{try{f(snap(c))}catch(e){}}),0);
+  let n=0;
+  const newId=()=>"o"+Date.now().toString(36)+(++n).toString(36)+Math.random().toString(36).slice(2,6);
+  const doc=(c,id)=>({id,
+    set:async d=>{data[c][id]=clone(d);fire(c);changed()},
+    update:async d=>{if(!data[c][id])throw {code:"invalid_argument"};Object.assign(data[c][id],clone(d));fire(c);changed()},
+    delete:async()=>{delete data[c][id];fire(c);changed()}});
+  const db={collection:c=>{if(!COLS.includes(c)&&c!=="slots")throw {code:"invalid_argument"};
+    if(!data[c])data[c]={};if(!subs[c])subs[c]=[];
+    return {doc:id=>doc(c,id||newId()),onSnapshot:f=>{subs[c].push(f);fire(c);return()=>{}}}}};
+
+  /* ---- 画像の保存（端末のダウンロードへ） ---- */
+  function download(blob,name){
+    const u=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),30000);
+  }
+  const downloads={save:async r=>{download(r.data instanceof Blob?r.data:new Blob([r.data]),r.filename);return {status:"saved"}}};
+  const user={can:async()=>true,id:async()=>"local",isOwner:async()=>true};
+
+  /* ---- 読み込みの準備ができてから、アプリ本体に渡す ---- */
+  const ready=(async()=>{
+    idb=await openIdb();
+    let pack=null;
+    if(idb){OFF.mode="idb";pack=await idbGet(KEY)}
+    if(!pack){try{const s=localStorage.getItem(KEY);if(s){pack=JSON.parse(s);if(!idb)OFF.mode="ls"}}catch(e){}}
+    if(!idb&&OFF.mode!=="ls"){try{localStorage.setItem(KEY+"_t","1");localStorage.removeItem(KEY+"_t");OFF.mode="ls"}catch(e){OFF.mode="mem"}}
+    if(pack&&pack.data){data=pack.data;OFF.lastExport=pack.lastExport||null;OFF.lastChange=pack.lastChange||null;OFF.dirty=!!(OFF.lastChange&&(!OFF.lastExport||OFF.lastChange>OFF.lastExport))}
+    else{data=seed();persist()}
+    COLS.forEach(c=>{if(!data[c]||typeof data[c]!=="object")data[c]={}});
+  })();
+  window.claude={use:async name=>{await ready;return name==="db"?db:name==="user"?user:name==="downloads"?downloads:null}};
+
+  /* ---- 書き出し・読み込み・見本に戻す ---- */
+  const stamp=()=>{const x=new Date();return x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0")+"_"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")};
+  OFF.exportFile=()=>{
+    const body=JSON.stringify({app:"an_event",format:1,savedAt:new Date().toISOString(),data},null,0);
+    download(new Blob([body],{type:"application/json"}),"庵イベント_控え_"+stamp()+".json");
+    OFF.lastExport=Date.now();OFF.dirty=false;persist();
+    if(window.toast)toast("控えのファイルを書き出しました（ダウンロードの中にあります）");
+    if(window.setBanner)setBanner();
+  };
+  function replaceAll(nd){
+    data=nd;COLS.forEach(c=>{if(!data[c])data[c]={};fire(c)});
+    OFF.lastChange=Date.now();OFF.lastExport=OFF.lastChange;OFF.dirty=false;persist();
+    if(window.setBanner)setBanner();
+  }
+  /* 読み込むファイルは中身を確かめる：決まった5つの表だけ・中身は「名前→値の組」だけ。
+     画面に出す前にアプリ本体でも一つずつ形を確かめ直している（buildEvent など） */
+  function validate(o){
+    if(!o||o.app!=="an_event"||o.format!==1||!o.data||typeof o.data!=="object")return null;
+    const nd={};
+    for(const c of COLS){
+      const src=o.data[c];if(src==null){nd[c]={};continue}
+      if(typeof src!=="object"||Array.isArray(src))return null;
+      nd[c]={};
+      for(const [id,v] of Object.entries(src)){
+        if(typeof id!=="string"||id.length>120||!/^[\w\-]+$/.test(id))continue;
+        if(!v||typeof v!=="object"||Array.isArray(v))continue;
+        nd[c][id]=v;
+      }
+    }
+    return nd;
+  }
+  OFF.importFile=file=>new Promise(res=>{
+    if(!file)return res(false);
+    if(file.size>MAX_IMPORT){toast("ファイルが大きすぎます（30MBまで）");return res(false)}
+    const r=new FileReader();
+    r.onload=()=>{let o=null;try{o=JSON.parse(r.result)}catch(e){}
+      const nd=validate(o);
+      if(!nd){toast("このアプリの控えのファイルではないようです");return res(false)}
+      replaceAll(nd);toast("控えのファイルを読み込みました");res(true)};
+    r.onerror=()=>{toast("ファイルを読めませんでした");res(false)};
+    r.readAsText(file);
+  });
+  OFF.resetSample=()=>{replaceAll(seed());OFF.dirty=true;toast("見本のデータに戻しました")};
+  OFF.status=()=>OFF.mode==="mem"?"⚠ このスマホでは自動で保存できません。閉じる前に必ず「書き出す」を押してください。"
+    :"保存先：このスマホの中だけ（自動）。"+(OFF.dirty?"まだ書き出していない変更があります。":(OFF.lastExport?"控えは書き出し済みです。":""));
+  window.addEventListener("beforeunload",e=>{if(OFF.dirty&&OFF.mode==="mem"){e.preventDefault();e.returnValue=""}});
+})();
+
+</script>
+<script>
+"use strict";
+/* ===== 基本 ===== */
+const DOW = ["日","月","火","水","木","金","土"];
+const ADMIN = "庵の管理者";              // 管理者の名前（「主催」の一覧にだけ出る）
+function startOfDay(x){return new Date(x.getFullYear(),x.getMonth(),x.getDate())}
+let TODAY = startOfDay(new Date());
+let me = null, mode = null;              // まだ選んでいない
+let tab = 1, calMonth = new Date(TODAY.getFullYear(),TODAY.getMonth(),1), calSel = null, slideIdx = 0, fsLevel = 0;
+let events = [], MEMBERS = [];           // 画面用に組み立てたデータ（元はS.raw）
+
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+function dayDiff(a,b){return Math.round((startOfDay(a)-startOfDay(b))/86400000)}
+function jp(dt){return (dt.getMonth()+1)+"月"+dt.getDate()+"日（"+DOW[dt.getDay()]+"）"}
+function iso(dt){return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0")}
+function parseIso(s){
+  if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const p=s.split("-").map(Number), dt=new Date(p[0],p[1]-1,p[2]);
+  return (dt.getFullYear()===p[0]&&dt.getMonth()===p[1]-1&&dt.getDate()===p[2])?dt:null;
+}
+/* 保存データは「信用しない」前提で、文字の長さと中身を整えてから使う */
+function clean(s,n,keepNL){
+  if(typeof s!=="string") return "";
+  return s.replace(keepNL?/[\u0000-\u0009\u000B-\u001F\u007F]/g:/[\u0000-\u001F\u007F]/g,"").trim().slice(0,n);
+}
+/* 名前は本人の判断で自由に（漢字・ひらがな・カタカナ・記号・英字）。前後の空白を取り、続く空白は1つにまとめる */
+const NAME_MAX=20;
+function normName(raw){
+  const v=clean(raw,NAME_MAX*2).replace(/[\s\u3000]+/g," ").trim().slice(0,NAME_MAX);
+  if(!v) return {ok:false,msg:"名前を入れてください"};
+  return {ok:true,name:v};
+}
+function hex(str){return Array.from(new TextEncoder().encode(str)).map(b=>b.toString(16).padStart(2,"0")).join("")}
+
+/* えらべる絵の一覧：[絵, 名前, 色1, 色2] */
+const ILLUSTS=[["🏡","集い","#fde2e4","#f4a6b7"],["🍵","お茶","#c9e4c5","#7fb77e"],["🍱","食事","#ffe8c2","#f2b25c"],["🍳","料理","#f3e1c0","#d4a373"],
+  ["🍪","おやつ","#f6e7d7","#d9a77a"],["🌱","庭・畑","#d8f0c8","#8cc084"],["🍂","紅葉・秋","#e8d5b5","#b5651d"],["📷","写真","#d7e3fc","#8faadc"],
+  ["🎵","音楽","#e6dcf7","#a48fd6"],["📚","学び","#dcecf5","#7fb0cf"],["🎨","手作り","#fbe3d0","#e9a070"],["🚶","散歩","#dff3ea","#7cc3a2"],
+  ["🎉","お祝い","#fff3bf","#f2c94c"],["♟️","ゲーム","#e6e6e6","#9e9e9e"],["🧹","そうじ","#e3f1f5","#8fbccb"],["💬","おしゃべり","#fce4ec","#f08fb0"],
+  ["🍡","和菓子\nづくり","#fde2e4","#e5989b"],["🍕","ピザ","#ffe0c2","#e9784f"],["🧶","編み物","#f8dcea","#d48bb0"],["🪢","紐ワーク","#efe3cf","#c49a6c"],
+  ["🧘","ヨガ","#e3e9fb","#9aa8e0"],["💆","施術","#e0f2ef","#86c5b8"],["🖼️","パネル\nペイント","#fdf0d5","#d9a441"],["🎍","しめ縄\nづくり","#e2efd6","#93b26b"],
+  ["👘","リサイクル\n着物","#f6dde3","#c97b8e"],["🍙","〇〇\nおむすび","#f3ecd9","#c9b48a"]];
+const DEF_ILL=ILLUSTS[0];
+/* 絵文字では描けない絵（海苔なしの、まあるいおむすび） */
+function omusubiG(){
+  /* まあるいおむすびを3つ（上に1つ・下に2つ）。米粒の向きはばらばら（決まった乱数なので毎回同じ） */
+  let r=11;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+  const ball=(cx,cy,rx,ry)=>{
+    let s='<ellipse cx="'+(cx+2)+'" cy="'+(cy+3)+'" rx="'+(rx+3)+'" ry="'+(ry+3)+'" fill="#cdbf9f" opacity=".75"/><ellipse cx="'+cx+'" cy="'+cy+'" rx="'+(rx-1)+'" ry="'+(ry-1)+'" fill="#f2ead8"/>';
+    const gr=[];
+    for(let y=-ry;y<=ry;y+=8)for(let x=-rx;x<=rx;x+=10){
+      const px=x+(rnd()-.5)*9, py=y+(rnd()-.5)*7;
+      if((px/rx)**2+(py/ry)**2<=1) gr.push([cx+px,cy+py]);
+    }
+    for(let i=0;i<26;i++){const a=i/26*Math.PI*2+rnd()*.15;gr.push([cx+Math.cos(a)*(rx-2),cy+Math.sin(a)*(ry-2)])}
+    for(let i=gr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[gr[i],gr[j]]=[gr[j],gr[i]]} // 重なり方もばらばらに
+    gr.forEach(([x,y])=>{const d=Math.floor(rnd()*180);s+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="7.6" ry="4.3" fill="#ffffff" stroke="#ddd3bd" stroke-width="1.5" transform="rotate('+d+' '+x.toFixed(1)+' '+y.toFixed(1)+')"/>'});
+    return s;
+  };
+  return '<ellipse cx="0" cy="92" rx="96" ry="9" fill="rgba(0,0,0,.13)"/>'
+    +ball(-51,40,47,45)+ball(51,40,47,45)+ball(0,-40,47,45);
+}
+const SPECIAL_ILL={"🍙":omusubiG};
+function illIcon(e){ /* 一覧の小さな絵 */
+  if(!SPECIAL_ILL[e]) return null;
+  const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 210">'+SPECIAL_ILL[e]()+'</svg>';
+  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+}
+/* 写真の代わりの絵（SVG） */
+function art(c1,c2,emoji){
+  const e=String(emoji).replace(/[&<>"']/g,"");
+  const fig=SPECIAL_ILL[e]?'<g transform="translate(200 145) scale(.95)">'+SPECIAL_ILL[e]()+'</g>':'<text x="200" y="185" font-size="120" text-anchor="middle">'+e+'</text>';
+  const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/>'+fig+'</svg>';
+  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+}
+
+/* ===== 小さな道具（文字は必ず textContent で入れる＝安全） ===== */
+function el(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    if(k==="class") e.className=attrs[k];
+    else if(k==="text") e.textContent=attrs[k];
+    else if(k.startsWith("on")) e.addEventListener(k.slice(2),attrs[k]);
+    else e.setAttribute(k,attrs[k]);
+  }
+  for(const c of kids){ if(c==null||c===false) continue; e.append(c instanceof Node?c:document.createTextNode(String(c))); }
+  return e;
+}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display="none",3500)}
+function modal(nodes){const m=document.getElementById("modal");m.replaceChildren(...nodes.filter(x=>x!=null&&x!==false));document.getElementById("modalBg").classList.add("on")}
+function closeModal(){document.getElementById("modalBg").classList.remove("on");document.getElementById("modal").replaceChildren()}
+document.getElementById("modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+
+/* ===== データの置き場所 =====
+   db があれば共有の保存場所へ、なければこの画面の中だけ（閉じると消える）。
+   書くときは、先に画面へ反映 → 保存 → 失敗したら元に戻す。 */
+const S={
+  db:null, ready:false, owner:true, uid:null, slow:false, err:false, canWrite:true,
+  raw:{events:{},att:{},members:{},pics:{},config:{}},
+  newId(col){return S.db?S.db.collection(col).doc().id:col[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,7)},
+  set(col,id,data){return S._w(col,id,data,()=>S.db.collection(col).doc(id).set(data))},
+  update(col,id,patch){const cur=S.raw[col][id];if(!cur)return Promise.resolve(false);return S._w(col,id,Object.assign({},cur,patch),()=>S.db.collection(col).doc(id).update(patch))},
+  del(col,id){return S._w(col,id,undefined,()=>S.db.collection(col).doc(id).delete())},
+  async _w(col,id,next,remote){
+    if(!S.canWrite){toast("この画面では書き込めません（見るだけの権限です）");return false}
+    if(S.db&&!(await ensureSlot())){
+      toast("いま入力中の方が"+SLOT_MAX+"人います（テスト中の上限）。5分ほどしてから、もう一度お試しください");return false}
+    const prev=S.raw[col][id];
+    if(next===undefined) delete S.raw[col][id]; else S.raw[col][id]=next;
+    rebuild();
+    if(!S.db) return true;
+    try{await remote();return true}
+    catch(e){
+      if(prev===undefined) delete S.raw[col][id]; else S.raw[col][id]=prev;
+      rebuild();
+      toast(e&&e.code==="quota_exceeded"?"保存できる量の上限です。古いイベントを消してください":"保存できませんでした。通信を確かめて、もう一度お試しください");
+      return false;
+    }
+  }
+};
+/* ===== 同時に入力できる人数の上限 =====
+   入力（書き込み）するたびに「入力の席」を5分間借りる。席は5つ。
+   5分間なにも入力しなければ、席は自動で空く。見るだけなら席は使わない */
+const SLOT_MAX=5, SLOT_MS=5*60*1000;
+let mySlot=null;
+async function ensureSlot(){
+  if(S.owner) return true;                       // 持ち主（管理）は上限の数に入れない
+  const col=S.db.collection("slots");
+  if(typeof col.doc("s1").acquire!=="function") return true; // 古い仕組みでは数えられないため止めない
+  const holder=S.uid||"guest";
+  const ids=[];for(let i=1;i<=SLOT_MAX;i++)ids.push("s"+i);
+  const order=mySlot?[mySlot].concat(ids.filter(x=>x!==mySlot)):ids;
+  for(const sid of order){
+    try{const r=await col.doc(sid).acquire({holder:holder,ttlMs:SLOT_MS});if(r&&r.acquired){mySlot=sid;return true}}
+    catch(e){if(e&&e.code==="invalid_argument")return false}
+  }
+  mySlot=null;return false;
+}
+
+/* ===== オフライン見本：控えのファイル ===== */
+function offBar(){
+  const O=window.__OFF;
+  const st=el("div",{style:"margin-top:4px;font-weight:700"+(O.mode==="mem"||O.dirty?";color:#b3261e":""),text:O.status()});
+  const fi=el("input",{type:"file",accept:".json,application/json",style:"display:none","aria-hidden":"true"});
+  fi.addEventListener("change",async()=>{const f=fi.files&&fi.files[0];fi.value="";if(f&&await O.importFile(f)){restoreMe();render()}});
+  let armImp=false,armRst=false;
+  const bImp=el("button",{class:"btn sub",style:"flex:1;min-width:30%;padding:6px 8px;font-size:.8rem",text:"📂 ファイルから読み込む",
+    onclick:()=>{if(!armImp){armImp=true;bImp.textContent="今のデータと置きかわります。もう一度押す";setTimeout(()=>{armImp=false;bImp.textContent="📂 ファイルから読み込む"},6000);return}
+      armImp=false;bImp.textContent="📂 ファイルから読み込む";fi.click()}});
+  const bRst=el("button",{class:"btn sub",style:"flex:1;min-width:30%;padding:6px 8px;font-size:.8rem",text:"↺ 見本に戻す",
+    onclick:()=>{if(!armRst){armRst=true;bRst.textContent="今のデータが消えます。もう一度押す";setTimeout(()=>{armRst=false;bRst.textContent="↺ 見本に戻す"},6000);return}
+      armRst=false;O.resetSample();render()}});
+  return el("div",{},st,el("div",{style:"display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"},
+    el("button",{class:"btn",style:"flex:1;min-width:30%;padding:6px 8px;font-size:.8rem",text:"💾 ファイルに書き出す",onclick:()=>O.exportFile()}),
+    bImp,bRst,fi));
+}
+function setBanner(){
+  const b=document.getElementById("banner");
+  let t;
+  if(S.err) t="データを読み込めませんでした。通信を確かめて、開き直してください。";
+  else if(!S.ready) t=S.slow?"データにまだつながりません。少し待つか、通信を確かめてください。":"読み込み中…";
+  else if(!S.db) t="お試し表示：この画面では保存されません（閉じると消えます）。";
+  else if(!S.canWrite) t="見るだけの状態です：参加の登録や書き込みはできません。";
+  else t="オフラインの見本：ネットにつながずに動きます。データはこのスマホの中だけにあり、ほかの人には見えません。";
+  b.replaceChildren(el("b",{text:t}));
+  if(window.__OFF&&S.ready&&S.db) b.append(offBar());
+}
+async function init(){
+  let db=null,user=null;
+  try{
+    if(window.claude&&typeof window.claude.use==="function"){db=await window.claude.use("db");user=await window.claude.use("user")}
+  }catch(e){db=null}
+  if(!db){S.ready=true;setBanner();restoreMe();restoreDraft();rebuild();return}
+  S.db=db;
+  try{if(user){const c=await user.can("data.write");if(c===false)S.canWrite=false}}catch(e){}
+  /* 管理者（庵の管理者）として操作できるのは、このページの持ち主だけ。なりすましと誤った一括削除を防ぐ */
+  try{S.owner=user?(await user.isOwner())===true:false}catch(e){S.owner=false}
+  try{if(user)S.uid=await user.id()}catch(e){}
+  const loaded={events:false,att:false,members:false,pics:false,config:false};
+  const timer=setTimeout(()=>{if(!S.ready){S.slow=true;setBanner()}},10000);
+  for(const col of ["events","att","members","pics","config"]){
+    db.collection(col).onSnapshot(snap=>{
+      const m={};snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v==="object")m[d.id]=v});
+      S.raw[col]=m;loaded[col]=true;
+      if(!S.ready&&loaded.events&&loaded.att&&loaded.members&&loaded.pics&&loaded.config){S.ready=true;S.slow=false;clearTimeout(timer);restoreMe();restoreDraft()}
+      setBanner();rebuild();
+    },()=>{S.err=true;clearTimeout(timer);setBanner()});
+  }
+}
+
+/* 保存データ → 画面用のデータ */
+function buildEvent(id,v){
+  const date=parseIso(v.date), deadline=parseIso(v.deadline), title=clean(v.title,30);
+  if(!date||!deadline||!title) return null;
+  const col=x=>(typeof x==="string"&&/^#[0-9a-fA-F]{6}$/.test(x))?x:null;
+  const rawPhoto=(typeof v.photo==="string"&&v.photo.startsWith("data:image/jpeg;base64,")&&v.photo.length<300000)?v.photo:"";
+  const changed=Array.isArray(v.changed)?v.changed.filter(x=>["日時","場所","参加費","持ち物"].includes(x)):[];
+  return {id,title,date,deadline,time:clean(v.time,20),place:clean(v.place,30),fee:clean(v.fee,30)||"無料",bring:clean(v.bring,40)||"なし",
+    cap:(Number.isInteger(v.cap)&&v.cap>0&&v.cap<=999)?v.cap:null,capNote:clean(v.capNote,30),
+    host:clean(v.host,20)||"（不明）",body:clean(v.body,400,true),link:clean(v.link,300),
+    emoji:clean(v.emoji,4)||DEF_ILL[0],c1:col(v.c1)||DEF_ILL[2],c2:col(v.c2)||DEF_ILL[3],
+    rawPhoto,photo:rawPhoto||art(col(v.c1)||DEF_ILL[2],col(v.c2)||DEF_ILL[3],clean(v.emoji,4)||DEF_ILL[0]),
+    status:(v.status==="確認待ち"||v.status==="差し戻し")?v.status:"公開",returnNote:clean(v.returnNote,60),
+    canceled:v.canceled===true,cancelNote:clean(v.cancelNote,60),changed:changed.length?changed:null,
+    posted:parseIso(v.posted)||date,att:[],
+    igNotice:parseIso(v.igNotice)?v.igNotice:"",igReport:parseIso(v.igReport)?v.igReport:""};
+}
+function rebuild(){
+  const seen=new Set();
+  MEMBERS=Object.entries(S.raw.members).map(([id,v])=>({id,name:clean(v&&v.name,20),t:+(v&&v.t)||0}))
+    .filter(m=>m.name&&m.name!==ADMIN).sort((a,b)=>a.t-b.t||a.name.localeCompare(b.name,"ja"))
+    .filter(m=>!seen.has(m.name)&&seen.add(m.name));
+  const map={};events=[];
+  for(const [id,v] of Object.entries(S.raw.events)){const e=v&&buildEvent(id,v);if(e){events.push(e);map[id]=e}}
+  for(const [id,v] of Object.entries(S.raw.att)){
+    const e=v&&map[v.ev], n=clean(v&&v.n,20);if(!e||!n)continue;
+    e.att.push({id,n,s:v.s==="キャンセル"?"キャンセル":"参加",late:v.late===true,t:+v.t||0});
+  }
+  events.forEach(e=>e.att.sort((a,b)=>a.t-b.t));
+  events.sort((a,b)=>a.date-b.date||a.title.localeCompare(b.title,"ja"));
+  if(S.ready&&me&&me.role!=="admin"&&!MEMBERS.some(m=>m.name===me.name)){me=null;saveMe()} // 名前が消されたら選び直し
+  requestRender();
+}
+function byId(id){return events.find(e=>e.id===id)}
+
+/* 入力中に他の人の変更が届いても、入力欄を作り直さない（文字が消えないように） */
+let pendingRender=false;
+function typing(){const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!!a.closest("#main")&&a.type!=="checkbox"&&a.type!=="file"}
+function requestRender(){if(typing()){pendingRender=true;return}render()}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(pendingRender&&!typing())render()},50));
+
+/* ===== 立場と権限 ===== */
+function going(ev){return ev.att.filter(a=>a.s==="参加")}
+function isPending(ev){return ev.status==="確認待ち"}
+function isReturned(ev){return ev.status==="差し戻し"}
+function isLive(ev){return !isPending(ev)&&!isReturned(ev)}
+function adminMode(){return mode==="主催"&&me.role==="admin"}
+function visible(ev){return isLive(ev)||ev.host===me.name||adminMode()}   // 公開前は本人と管理者だけ
+function mayEdit(ev){return me.role==="admin"||me.name===ev.host||S.owner}   // 立場を問わず「直す権利」があるか
+function canEdit(ev){return mode==="主催"&&mayEdit(ev)}
+/* 「参加」の立場で自分が主催のイベントを見ているとき＝主催に切り替えれば直せる */
+function hostInJoin(ev){return mode==="参加"&&me.name===ev.host}
+function myStatus(ev){const a=ev.att.find(a=>a.n===me.name);return a?a.s:null}
+function isFull(ev){return ev.cap!=null&&going(ev).length>=ev.cap}
+function whenWhere(ev){return [jp(ev.date)+(ev.time?" "+ev.time:""),ev.place].filter(Boolean).join("　")}
+function capText(cap){return cap==null?"人数制限なし":"定員 "+cap+"人"}
+
+function stage(ev){
+  const toDl=dayDiff(ev.deadline,TODAY), toEv=dayDiff(ev.date,TODAY);
+  if(isPending(ev)) return {k:"pending",label:"管理者の確認待ち（未公開）",cls:"b-amber"};
+  if(isReturned(ev)) return {k:"returned",label:"差し戻し（未公開）",cls:"b-red"};
+  if(ev.canceled) return {k:"cancel",label:"中止",cls:"b-red"};
+  if(toEv<0) return {k:"end",label:"終了",cls:"b-gray"};
+  if(toDl>2) return {k:"open",label:"募集中（締切 "+jp(ev.deadline)+"）",cls:"b-green"};
+  if(toDl>0) return {k:"soon",label:"締切まであと"+toDl+"日",cls:"b-amber"};
+  if(toDl===0) return {k:"today",label:"本日締切",cls:"b-red"};
+  return {k:"closed",label:"締切済み",cls:"b-gray"};
+}
+
+/* ===== 外部リンク（主催者責任） ===== */
+function checkLink(url){
+  if(!url) return {ok:true,empty:true};
+  let u;try{u=new URL(url)}catch(e){return {ok:false,msg:"リンクの形が正しくありません"}}
+  if(u.protocol!=="https:") return {ok:false,msg:"安全のため「https://」で始まるリンクだけ載せられます"};
+  return {ok:true,host:u.hostname,href:u.href};
+}
+function linkBox(url){
+  const c=checkLink(url);if(c.empty||!c.ok) return null;
+  return el("div",{class:"linkbox"},
+    el("span",{text:"🔗"}),
+    el("div",{style:"flex:1;min-width:0;overflow-wrap:anywhere"},el("div",{text:"参考リンク"}),el("b",{text:c.host})),
+    el("button",{class:"btn sub",text:"開く",onclick:()=>openLink(url)}));
+}
+function openLink(url){
+  const c=checkLink(url);if(!c.ok||c.empty) return;
+  modal([el("h3",{text:"参考リンクを開きます"}),
+    el("p",{style:"overflow-wrap:anywhere"},"行き先：",el("b",{text:c.host})),
+    el("div",{class:"note",text:"主催者が載せた、このページの外のサイトです。"}),
+    el("div",{class:"btns"},
+      el("a",{class:"btn",href:c.href,target:"_blank",rel:"noopener noreferrer",text:"開く",onclick:()=>setTimeout(closeModal,0)}),
+      el("button",{class:"btn sub",text:"やめる",onclick:closeModal}))]);
+}
+
+/* ===== 参加・キャンセル ===== */
+function attId(evId,name){return evId+"__"+hex(name)}
+function attSet(evId,name,s,late){
+  const id=attId(evId,name), cur=S.raw.att[id];
+  return S.set("att",id,{ev:evId,n:name,s:s,late:!!late,t:(cur&&+cur.t)||Date.now()});
+}
+async function join(ev,after){
+  ev=byId(ev.id);if(!ev)return;
+  const st=stage(ev);
+  if(st.k!=="open"&&st.k!=="soon"&&st.k!=="today"||isFull(ev)) return; // ボタンは出していないが、念のため二重に止める
+  if(await attSet(ev.id,me.name,"参加",false)){toast("「"+ev.title+"」に参加で登録しました");if(after)after()}
+}
+function cancel(ev,after){
+  const late=dayDiff(ev.deadline,TODAY)<0;
+  modal([el("h3",{text:"キャンセルしますか？"}),
+    el("p",{text:ev.title+"　"+jp(ev.date)}),
+    late?el("div",{class:"note",text:"締切後のキャンセルです。主催者（"+ev.host+"さん）の画面にお知らせが出ます。"}):null,
+    el("div",{class:"btns"},
+      el("button",{class:"btn red",text:"キャンセルする",onclick:async()=>{closeModal();if(await attSet(ev.id,me.name,"キャンセル",late)){toast(late?"キャンセルしました。主催者の画面にお知らせが出ます":"キャンセルしました");if(after)after()}}}),
+      el("button",{class:"btn sub",text:"もどる",onclick:()=>{if(after)after();else closeModal()}}))]);
+}
+/* inDetail＝「詳しく」の画面の中。中では「詳しく」ボタンを出さず、押した結果をその場で表示し直す */
+function actionBtns(ev,inDetail){
+  const s=myStatus(ev), st=stage(ev), after=inDetail?()=>detail(ev):null;
+  const more=inDetail?null:el("button",{class:"btn sub",text:"詳しく",onclick:()=>detail(ev)});
+  const fix=(!inDetail&&(canEdit(ev)||hostInJoin(ev)))?el("button",{class:"btn sub",text:"✏️ 直す",onclick:()=>startEdit(ev)}):null;
+  let main;
+  if(st.k==="pending"||st.k==="returned") main=null;
+  else if(st.k==="cancel") main=el("span",{class:"badge b-red",text:"中止になりました"});
+  else if(st.k==="end") main=el("span",{class:"badge b-gray",text:"終了しました"});
+  else if(s==="参加") main=el("button",{class:"btn red",text:"キャンセルする",onclick:()=>cancel(ev,after)});
+  else if(st.k==="closed") main=el("span",{class:"badge b-gray",text:"締切後の申込は主催者へ"});
+  else if(isFull(ev)) main=el("span",{class:"badge b-red",text:"満員です"});
+  else main=el("button",{class:"btn green",text:"参加する",onclick:()=>join(ev,after)});
+  return el("div",{class:"btns",style:"align-items:center"},main,more,fix);
+}
+/* 公開（お知らせ）された日から7日間は「NEW」 */
+function isNew(ev){if(ev.canceled||!ev.posted)return false;const d=dayDiff(TODAY,ev.posted);return d>=0&&d<=6}
+function newTag(ev){return isNew(ev)?el("span",{class:"newtag","aria-label":"新着",text:"NEW"}):null}
+function badges(ev){
+  const st=stage(ev), s=myStatus(ev);
+  return el("div",{},
+    el("span",{class:"badge "+st.cls,text:st.label}),
+    s==="参加"?el("span",{class:"badge b-ai",text:"あなたは参加予定"}):null,
+    el("span",{class:"badge b-gray",text:"参加 "+going(ev).length+"／"+capText(ev.cap)}));
+}
+function detail(ev){
+  ev=byId(ev.id);if(!ev){closeModal();return}
+  const st=stage(ev), id=ev.id, parts=[
+    el("img",{src:ev.photo,alt:ev.title+"の写真",style:"width:100%;border-radius:12px"}),
+    el("h3",{text:ev.title}),badges(ev),
+    ev.canceled&&ev.cancelNote?el("div",{class:"warn",text:"中止の理由："+ev.cancelNote}):null,
+    isReturned(ev)&&ev.returnNote?el("div",{class:"warn",text:"管理者より："+ev.returnNote}):null,
+    el("p",{},el("b",{text:"日時　"}),jp(ev.date)+" "+ev.time),
+    ev.place?el("p",{},el("b",{text:"場所　"}),ev.place):null,
+    el("p",{},el("b",{text:"参加費　"}),ev.fee),
+    el("p",{},el("b",{text:"持ち物　"}),ev.bring),
+    el("p",{},el("b",{text:"定員　"}),capText(ev.cap).replace("定員 ",""),ev.capNote?"（"+ev.capNote+"）":""),
+    el("p",{},el("b",{text:"申込の締切　"}),jp(ev.deadline)),
+    el("p",{},el("b",{text:"主催　"}),ev.host+"さん"),
+    el("p",{class:"pre",text:ev.body}),
+    linkBox(ev.link),
+    actionBtns(ev,true),
+    picSection(ev),
+    igSection(ev)];
+  if(adminMode()&&st.k==="pending") parts.push(
+    el("div",{class:"note",text:"管理者の確認：内容とリンクの行き先を確かめてから公開してください。"}),
+    el("div",{class:"btns"},
+      el("button",{class:"btn green",style:"flex:1",text:"✅ 公開する",onclick:async()=>{closeModal();if(await S.update("events",id,{status:"公開",posted:iso(TODAY)}))toast("「"+ev.title+"」を公開しました")}}),
+      el("button",{class:"btn red",style:"flex:1",text:"↩️ 差し戻す",onclick:()=>askReason("差し戻しますか？","直してほしい点（主催者に伝わります）","差し戻す",async r=>{if(await S.update("events",id,{status:"差し戻し",returnNote:r}))toast("差し戻しました。主催者の画面にお知らせが出ます")})})));
+  if(hostInJoin(ev)&&!canEdit(ev)) parts.push(el("div",{class:"btns"},
+    el("button",{class:"btn sub wide",text:"✏️ 内容を直す（「主催」に切り替えます）",onclick:()=>startEdit(ev)})));
+  if(canEdit(ev)){
+    parts.push(el("div",{class:"btns"},
+      el("button",{class:"btn sub",style:"flex:1",text:"✏️ 内容を直す",onclick:()=>startEdit(ev)}),
+      st.k==="end"?null:ev.canceled
+        ? el("button",{class:"btn sub",style:"flex:1",text:"中止を取り消す",onclick:async()=>{if(await S.update("events",id,{canceled:false,cancelNote:""})){toast("中止を取り消しました");detail(ev)}}})
+        : isLive(ev)?el("button",{class:"btn red",style:"flex:1",text:"🚫 中止にする",onclick:()=>askReason("このイベントを中止にしますか？","中止の理由（例：雨のため）","中止にする",async r=>{if(await S.update("events",id,{canceled:true,cancelNote:r}))toast("中止にしました。参加予定の方の画面にお知らせが出ます")})}):null));
+    if(isLive(ev)) parts.push(el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"👥 このイベントの参加者集計へ",onclick:()=>{closeModal();tab=3;render();setTimeout(()=>{const c=document.getElementById("ev-"+id);if(c)c.scrollIntoView({block:"start"})},0)}})));
+  }
+  if(isLive(ev)) parts.push(el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"📋 コピーして新しいイベントを作る",onclick:()=>copyFrom(ev)})));
+  parts.push(el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"閉じる",onclick:closeModal})));
+  modal(parts);
+}
+/* 理由を書いて確かめる小さな画面（中止・差し戻しで使う） */
+function askReason(title,ph,okText,done){
+  const inp=el("input",{class:"t",maxlength:"60",placeholder:ph,"aria-label":ph});
+  modal([el("h3",{text:title}),inp,
+    el("div",{class:"btns"},
+      el("button",{class:"btn red",text:okText,onclick:()=>{const r=clean(inp.value,60);closeModal();done(r)}}),
+      el("button",{class:"btn sub",text:"やめる",onclick:closeModal}))]);
+}
+/* 最後の確認（消す操作で使う） */
+function askSure(title,lines,okText,done){
+  modal([el("h3",{text:title}),...lines.map(t=>el("p",{text:t})),
+    el("div",{class:"btns"},
+      el("button",{class:"btn red",text:okText,onclick:()=>{closeModal();done()}}),
+      el("button",{class:"btn sub",text:"やめる",onclick:closeModal}))]);
+}
+
+/* ===== 通知（開いたときに画面の上へ出す） ===== */
+function notices(){
+  const box=el("div",{});
+  const nb=(t,fn)=>el("button",{class:"btn sub",style:"min-height:44px;margin-left:6px",text:t,onclick:fn});
+  for(const ev of events){
+    if(!visible(ev)) continue;
+    const st=stage(ev), mine=ev.host===me.name, toDl=dayDiff(ev.deadline,TODAY);
+    if(st.k==="pending"){
+      if(adminMode()) box.append(el("div",{class:"notice red"},"🔎 管理者のあなたへ：「"+ev.title+"」（主催 "+ev.host+"さん）が確認待ちです ",nb("内容を確かめる",()=>detail(ev))));
+      else if(mine) box.append(el("div",{class:"notice amber",text:"⏳ 「"+ev.title+"」は管理者の確認待ちです。公開されると皆さんに見えるようになります"}));
+      continue;
+    }
+    if(st.k==="returned"){
+      if(mine) box.append(el("div",{class:"notice red"},"↩️ 「"+ev.title+"」は管理者から差し戻されました"+(ev.returnNote?"（"+ev.returnNote+"）":"")+" ",nb("直す",()=>startEdit(ev))));
+      continue;
+    }
+    if(adminMode()&&!ev.canceled){
+      const okN=evPics(ev.id).filter(p=>p.ok).length, dd=dayDiff(ev.date,TODAY);
+      if(dd<=0&&dd>=-30&&okN&&!ev.igReport)
+        box.append(el("div",{class:"notice amber"},"📷 「"+ev.title+"」の写真が"+okN+"枚そろっています（インスタの開催報告がまだ） ",nb("作る",()=>igReport(ev))));
+      else if(dd>0&&dd<=14&&!ev.igNotice&&(st.k==="open"||st.k==="soon"))   // 開催の2週間前から
+        box.append(el("div",{class:"notice amber"},"📷 「"+ev.title+"」を、インスタでまだ告知していません ",nb("作る",()=>igNotice(ev))));
+    }
+    if(st.k==="end") continue;
+    if(st.k==="cancel"){
+      if(myStatus(ev)==="参加") box.append(el("div",{class:"notice red",text:"🚫 「"+ev.title+"」（"+jp(ev.date)+"）は中止になりました"+(ev.cancelNote?"（"+ev.cancelNote+"）":"")}));
+      continue;
+    }
+    if(ev.changed&&myStatus(ev)==="参加"&&!mine)
+      box.append(el("div",{class:"notice amber"},"✏️ 「"+ev.title+"」の内容が変わりました（"+ev.changed.join("・")+"） ",nb("詳しく",()=>detail(ev))));
+    if(toDl===2&&myStatus(ev)!=="参加")
+      box.append(el("div",{class:"notice amber",text:"📣 再周知：「"+ev.title+"」の締切まであと2日です（"+jp(ev.deadline)+"締切）"}));
+    if(toDl===0&&canEdit(ev))
+      box.append(el("div",{class:"notice red"},"📋 主催者のあなたへ：「"+ev.title+"」は本日締切。参加 "+going(ev).length+"人 ",nb("集計を見る",()=>{tab=3;render()})));
+    const lateN=ev.att.filter(a=>a.s==="キャンセル"&&a.late).length;
+    if(lateN&&canEdit(ev))
+      box.append(el("div",{class:"notice red"},"⚠️ 主催者のあなたへ：「"+ev.title+"」で締切後のキャンセルが"+lateN+"件あります ",nb("集計を見る",()=>{tab=3;render()})));
+  }
+  return box;
+}
+
+/* ===== インスタ（A案：アプリが文と画像を作り、投稿は人がインスタのアプリで行う） ===== */
+const PIC_MAX=10;
+function evPics(id){
+  return Object.entries(S.raw.pics||{}).filter(([k,v])=>v&&v.ev===id&&typeof v.data==="string"&&v.data.startsWith("data:image/jpeg;base64,")&&v.data.length<=230000)
+    .map(([k,v])=>({id:k,ev:v.ev,by:clean(v.by,20),data:v.data,ok:v.ok===true,t:+v.t||0})).sort((a,b)=>a.t-b.t);
+}
+function igCfg(){
+  const v=(S.raw.config&&S.raw.config.ig)||{}, url=clean(v.url,200), lk=checkLink(url);
+  return {tags:clean(v.tags,300)||"#〇〇〇庵 #イベント",closing:clean(v.closing,200,true)||"お申込みは、グループLINEのアプリからどうぞ。",url:lk.ok&&!lk.empty?url:""};
+}
+/* 写真をのせられる人：参加した人・主催者・管理者。当日から */
+function canAddPic(ev){return isLive(ev)&&!ev.canceled&&dayDiff(ev.date,TODAY)<=0&&(myStatus(ev)==="参加"||canEdit(ev)||me.name===ev.host||adminMode())}
+function canFixPic(ev,p){return p.by===me.name||me.name===ev.host||adminMode()}
+
+/* --- 当日の写真の欄（詳しくの画面の中） --- */
+let picTarget=null;
+function picSection(ev){
+  const ps=evPics(ev.id), can=canAddPic(ev);
+  if(!ps.length&&!can) return null;
+  const box=el("div",{class:"card",style:"margin-top:10px"},el("h3",{text:"📷 当日の写真（"+ps.length+"／"+PIC_MAX+"枚）"}));
+  if(ps.length){
+    const g=el("div",{style:"display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"});
+    ps.forEach(p=>g.append(el("button",{type:"button",style:"padding:0;border:0;background:none;position:relative","aria-label":p.by+"さんの写真",onclick:()=>picView(ev,p.id)},
+      el("img",{src:p.data,alt:"",style:"width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;display:block"}),
+      p.ok?el("span",{class:"badge b-green",style:"position:absolute;left:2px;bottom:2px;font-size:.6rem;padding:0 6px",text:"インスタ可"}):null)));
+    box.append(g);
+  }
+  if(can&&ps.length<PIC_MAX) box.append(el("label",{class:"btn sub wide",for:"picIn",style:"margin-top:8px",onclick:()=>{picTarget=ev.id}},"＋ 写真をのせる"));
+  else if(!ps.length) box.append(el("p",{class:"meta",text:"当日から、参加した方が写真をのせられます。"}));
+  return box;
+}
+document.getElementById("picIn").addEventListener("change",e=>{
+  const fs=[...(e.target.files||[])];e.target.value="";
+  const ev=picTarget&&byId(picTarget);if(!ev||!fs.length)return;
+  const room=PIC_MAX-evPics(ev.id).length;
+  if(room<=0){toast("このイベントの写真は"+PIC_MAX+"枚までです");return}
+  const use=fs.slice(0,room);
+  modal([el("h3",{text:use.length+"枚の写真をのせます"}),
+    fs.length>room?el("p",{class:"meta",text:"上限のため、はじめの"+room+"枚だけのせます。"}):null,
+    el("p",{text:"インスタ（庵の投稿）に使ってもよい写真ですか？"}),
+    el("p",{class:"meta",text:"人の顔が写っているときは、写っている方の了承を得てから「使ってよい」を押してください。あとから変えられます。"}),
+    el("div",{class:"btns"},
+      el("button",{class:"btn green",style:"flex:1",text:"使ってよい",onclick:()=>{closeModal();addPics(ev,use,true)}}),
+      el("button",{class:"btn sub",style:"flex:1",text:"アプリの中だけ",onclick:()=>{closeModal();addPics(ev,use,false)}})),
+    el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"やめる",onclick:()=>{closeModal();detail(ev)}}))]);
+});
+async function shrinkPic(file){
+  if(file.size>15*1024*1024) throw new Error("big");
+  if(file.type&&!file.type.startsWith("image/")) throw new Error("type");
+  let src;
+  try{src=await createImageBitmap(file)}
+  catch(e){
+    const url=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(file)});
+    src=await new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ng;im.src=url});
+  }
+  let out="";
+  for(const [M,q] of [[1080,.8],[900,.7],[720,.6],[560,.55]]){
+    const r=Math.min(1,M/Math.max(src.width,src.height)), c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(src.width*r));c.height=Math.max(1,Math.round(src.height*r));
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);
+    out=c.toDataURL("image/jpeg",q);c.width=c.height=0;
+    if(out.length<=220000)break;
+  }
+  if(src.close)src.close();
+  if(out.length>220000||!out.startsWith("data:image/jpeg;base64,")) throw new Error("fail");
+  return out; // 描き直したので、撮影場所(GPS)などの情報は残らない
+}
+async function addPics(ev,files,ok){
+  let n=0,bad=0;
+  toast("写真を準備しています…");
+  for(const f of files){
+    if(evPics(ev.id).length>=PIC_MAX)break;
+    try{const data=await shrinkPic(f);if(await S.set("pics",S.newId("pics"),{ev:ev.id,by:me.name,data:data,ok:ok,t:Date.now()}))n++;else bad++}
+    catch(e){bad++}
+  }
+  toast(n+"枚のせました"+(bad?"（"+bad+"枚はのせられませんでした）":""));
+  detail(ev);
+}
+function picView(ev,pid){
+  const p=evPics(ev.id).find(x=>x.id===pid);if(!p){detail(ev);return}
+  const can=canFixPic(ev,p);
+  modal([el("img",{src:p.data,alt:"写真",style:"width:100%;border-radius:12px"}),
+    el("p",{class:"meta",text:"のせた人："+p.by+"さん"}),
+    el("p",{},el("span",{class:"badge "+(p.ok?"b-green":"b-gray"),text:p.ok?"インスタに使ってよい":"アプリの中だけ"})),
+    can?el("div",{class:"btns"},
+      el("button",{class:"btn sub",style:"flex:1",text:p.ok?"アプリの中だけにする":"インスタに使ってよいにする",onclick:async()=>{if(await S.update("pics",pid,{ok:!p.ok}))picView(ev,pid)}}),
+      el("button",{class:"btn red",style:"flex:1",text:"この写真を消す",onclick:()=>askSure("この写真を消しますか？",["消したものは元に戻せません。"],"消す",async()=>{await S.del("pics",pid);detail(ev)})})):null,
+    el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"◀ もどる",onclick:()=>detail(ev)}))]);
+}
+
+/* --- 投稿の文 --- */
+function igNoticeText(ev){
+  const c=igCfg(), L=["【イベントのお知らせ】",ev.emoji+" "+ev.title,"","📅 "+jp(ev.date)+(ev.time?" "+ev.time:"")];
+  if(ev.place)L.push("📍 "+ev.place);
+  L.push("💴 "+ev.fee);
+  if(ev.bring&&ev.bring!=="なし")L.push("🎒 持ち物："+ev.bring);
+  L.push("👥 "+capText(ev.cap)+(ev.capNote?"（"+ev.capNote+"）":""));
+  L.push("✍️ 申込締切："+jp(ev.deadline));
+  if(ev.body)L.push("",ev.body);
+  L.push("",c.closing,"",c.tags);
+  return L.join("\n");
+}
+function igReportText(ev){
+  const c=igCfg(), n=going(ev).length, L=["【開催報告】",ev.emoji+" "+ev.title+"（"+jp(ev.date)+"）",""];
+  if(n)L.push(n+"名の方にご参加いただきました。ありがとうございました！");
+  else L.push("ご参加いただいた皆さま、ありがとうございました！");
+  L.push("","（ここに、当日の様子をひとこと）","",c.tags);
+  return L.join("\n");
+}
+/* --- 告知の画像（インスタの縦長 4:5 ＝ 1080×1350） --- */
+function loadImg(src){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ng;im.src=src})}
+function wrapLines(x,text,maxW,maxLines){
+  const out=[];let line="";
+  for(const ch of String(text)){if(x.measureText(line+ch).width>maxW&&line){out.push(line);line=ch;if(out.length>=maxLines)break}else line+=ch}
+  if(out.length<maxLines&&line)out.push(line);
+  if(out.length===maxLines&&x.measureText(out[maxLines-1]).width>maxW-20)out[maxLines-1]=out[maxLines-1].slice(0,-1)+"…";
+  return out;
+}
+async function igNoticeImage(ev){
+  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");
+  x.fillStyle="#fffdf8";x.fillRect(0,0,W,H);
+  const im=await loadImg(ev.photo), top=810, s=Math.max(W/im.width,top/im.height);
+  x.save();x.beginPath();x.rect(0,0,W,top);x.clip();x.drawImage(im,(W-im.width*s)/2,(top-im.height*s)/2,im.width*s,im.height*s);x.restore();
+  x.fillStyle=ev.c2||"#8faadc";x.fillRect(0,top,W,14);
+  const F='"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+  x.fillStyle="#1f1f1f";x.font="bold 78px "+F;
+  let y=top+120;
+  for(const l of wrapLines(x,ev.title,W-120,2)){x.fillText(l,60,y);y+=96}
+  x.font="bold 52px "+F;x.fillStyle="#1d4e89";
+  x.fillText("📅 "+jp(ev.date)+(ev.time?" "+ev.time:""),60,y+10);y+=80;
+  x.font="48px "+F;x.fillStyle="#333";
+  if(ev.place){x.fillText("📍 "+wrapLines(x,ev.place,W-180,1)[0],60,y+10);y+=74}
+  x.fillText("✍️ 締切 "+jp(ev.deadline),60,y+10);
+  x.font="bold 40px "+F;x.fillStyle=ev.c2||"#8faadc";x.textAlign="right";x.fillText("〇〇〇庵",W-50,H-40);
+  const out=c.toDataURL("image/jpeg",.9);c.width=c.height=0;return out;
+}
+/* --- 文のコピー・画像の保存 --- */
+async function copyText(ta){
+  try{await navigator.clipboard.writeText(ta.value);toast("文をコピーしました。インスタで貼り付けてください")}
+  catch(e){ta.focus();ta.select();toast("文字を選びました。長押しして「コピー」を押してください")}
+}
+function dataToBlob(d){const b=atob(d.split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:"image/jpeg"})}
+async function saveImg(data,name){
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){}
+  if(!dl){toast("画像を長押しして「画像をダウンロード」を押してください");return}
+  try{await dl.save({filename:name,data:dataToBlob(data)});toast("画像を保存しました")}
+  catch(e){if(e&&e.code==="declined")return;toast("保存できませんでした。画像を長押しして保存してください")}
+}
+function igOpenLink(){
+  const u=igCfg().url||"https://www.instagram.com/";
+  return el("a",{class:"btn sub wide",href:u,target:"_blank",rel:"noopener noreferrer",style:"margin-top:6px"},"③ インスタを開く");
+}
+/* ===== 写真に文字の札をのせる（指で動かせる）→ インスタへ =====
+   札の位置は「画面の幅・高さに対する割合」で持つので、スマホの大きさが違ってもずれない。
+   画像はこの画面の中で作るだけで、保存の場所（db）には入れない。 */
+const CW=1080,CH=1350;
+const CF='"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+const CSTYLE=["白い札","黒い札","文字だけ"];
+function composeStickers(ev,kind){
+  const t=(ev.time?" "+ev.time:"");
+  const L=[];
+  if(kind==="report"){
+    L.push({k:"title",name:"イベント名",text:(SPECIAL_ILL[ev.emoji]?"":ev.emoji+" ")+ev.title,on:true,x:.5,y:.11,sz:1.15,st:0});
+    L.push({k:"date",name:"日にち",text:"📅 "+jp(ev.date),on:true,x:.5,y:.85,sz:.8,st:0});
+    L.push({k:"thanks",name:"お礼",text:"ご参加ありがとうございました",on:true,x:.5,y:.93,sz:.75,st:1});
+  }else{
+    L.push({k:"title",name:"イベント名",text:(SPECIAL_ILL[ev.emoji]?"":ev.emoji+" ")+ev.title,on:true,x:.5,y:.11,sz:1.15,st:0});
+    L.push({k:"date",name:"日にち・時間",text:"📅 "+jp(ev.date)+t,on:true,x:.5,y:.74,sz:.85,st:0});
+    L.push({k:"place",name:"場所",text:"📍 "+(ev.place||"〇〇〇庵"),on:!!ev.place,x:.5,y:.82,sz:.75,st:0});
+    L.push({k:"fee",name:"参加費",text:"💴 "+(ev.fee||"無料"),on:false,x:.25,y:.9,sz:.7,st:0});
+    L.push({k:"dl",name:"締切",text:"✍️ 締切 "+jp(ev.deadline),on:true,x:.5,y:.9,sz:.7,st:1});
+  }
+  L.push({k:"brand",name:"庵の名前",text:"〇〇〇庵",on:true,x:.84,y:.965,sz:.6,st:2});
+  L.push({k:"free",name:"自由な文字",text:"ひとこと",on:false,x:.5,y:.45,sz:.8,st:0});
+  return L;
+}
+/* 札を1枚描く。描いた範囲（当たり判定用）を返す */
+function drawSticker(x,s,sel){
+  const fs=Math.round(64*s.sz);x.font="bold "+fs+"px "+CF;
+  const lines=wrapLines(x,s.text||" ",CW-140,3), lh=fs*1.3;
+  const w=Math.max(...lines.map(l=>x.measureText(l).width))+fs*.9, h=lines.length*lh+fs*.5;
+  let cx=s.x*CW, cy=s.y*CH;
+  cx=Math.min(CW-w/2,Math.max(w/2,cx));cy=Math.min(CH-h/2,Math.max(h/2,cy)); // はみ出さない
+  const L=cx-w/2,T=cy-h/2;
+  if(s.st!==2){
+    x.fillStyle=s.st===0?"rgba(255,255,255,.88)":"rgba(20,20,20,.62)";
+    x.beginPath();x.roundRect?x.roundRect(L,T,w,h,fs*.4):x.rect(L,T,w,h);x.fill();
+  }
+  x.textAlign="center";x.textBaseline="middle";
+  lines.forEach((l,i)=>{
+    const ty=T+fs*.25+lh*(i+.5);
+    if(s.st===2){x.lineWidth=fs*.18;x.strokeStyle="rgba(0,0,0,.55)";x.lineJoin="round";x.strokeText(l,cx,ty);x.fillStyle="#fff"}
+    else x.fillStyle=s.st===0?"#1f1f1f":"#fff";
+    x.fillText(l,cx,ty);
+  });
+  if(sel){x.setLineDash([18,12]);x.lineWidth=6;x.strokeStyle="#ff7a00";x.strokeRect(L-8,T-8,w+16,h+16);x.setLineDash([])}
+  x.textAlign="left";x.textBaseline="alphabetic";
+  return {L,T,w,h};
+}
+async function igCompose(ev,kind){
+  ev=byId(ev.id);if(!ev)return;
+  /* 使える写真：告知＝イベントの写真（なければ絵）、報告＝「インスタに使ってよい」写真 */
+  const srcs=[];
+  if(kind==="report") evPics(ev.id).filter(p=>p.ok).forEach((p,i)=>srcs.push({name:(i+1)+"枚目",data:p.data}));
+  if(ev.photo) srcs.push({name:"イベントの写真",data:ev.photo});
+  if(kind!=="report"||!srcs.length) srcs.push({name:"イベントの絵",data:art(ev.c1,ev.c2,ev.emoji)});
+  const ST=composeStickers(ev,kind);
+  let im=null, srcIdx=0, pan={x:0,y:0}, sel=null, boxes=[], drag=null, out="";
+  const cv=el("canvas",{width:String(CW),height:String(CH),"aria-label":"投稿の画像（札を指で動かせます）",
+    style:"width:100%;border-radius:10px;border:2px solid var(--line);touch-action:none;display:block;background:#eee"});
+  const x=cv.getContext("2d");
+  function draw(withSel){
+    x.fillStyle="#fffdf8";x.fillRect(0,0,CW,CH);
+    if(im){
+      const s=Math.max(CW/im.width,CH/im.height), w=im.width*s, h=im.height*s;
+      pan.x=Math.min(0,Math.max(CW-w,pan.x));pan.y=Math.min(0,Math.max(CH-h,pan.y));
+      x.drawImage(im,pan.x,pan.y,w,h);
+    }
+    boxes=ST.map(s=>s.on?drawSticker(x,s,withSel&&s===sel):null);
+  }
+  async function useSrc(i){
+    srcIdx=i;try{im=await loadImg(srcs[i].data)}catch(e){im=null;toast("写真を読めませんでした")}
+    if(im){const s=Math.max(CW/im.width,CH/im.height);pan={x:(CW-im.width*s)/2,y:(CH-im.height*s)/2}}
+    draw(true);paintSrc();
+  }
+  /* 指の操作：札をさわる→札が動く／札の外をさわる→写真が動く */
+  const pt=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height}};
+  cv.addEventListener("pointerdown",e=>{
+    const p=pt(e);let hit=null;
+    for(let i=ST.length-1;i>=0;i--){const b=boxes[i];if(b&&p.x>=b.L&&p.x<=b.L+b.w&&p.y>=b.T&&p.y<=b.T+b.h){hit=ST[i];break}}
+    sel=hit;drag={p,s:hit,ox:hit?hit.x:pan.x,oy:hit?hit.y:pan.y};
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    draw(true);paintEdit();e.preventDefault();
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(!drag)return;const p=pt(e),dx=p.x-drag.p.x,dy=p.y-drag.p.y;
+    if(drag.s){drag.s.x=Math.min(1,Math.max(0,drag.ox+dx/CW));drag.s.y=Math.min(1,Math.max(0,drag.oy+dy/CH))}
+    else{pan.x=drag.ox+dx;pan.y=drag.oy+dy}
+    draw(true);e.preventDefault();
+  });
+  const end=()=>{drag=null};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+
+  /* ① 写真えらび */
+  const srcBox=el("div",{style:"display:flex;gap:6px;flex-wrap:wrap"});
+  function paintSrc(){srcBox.replaceChildren(...srcs.map((s,i)=>el("button",{type:"button",class:"btn "+(i===srcIdx?"":"sub"),style:"flex:1;min-width:30%;padding:6px",onclick:()=>useSrc(i)},s.name)))}
+  /* ② のせる札 */
+  const chk=el("div",{style:"display:flex;gap:6px;flex-wrap:wrap"});
+  ST.forEach(s=>{
+    const b=el("button",{type:"button",class:"btn "+(s.on?"":"sub"),style:"padding:6px 10px;font-size:.85rem","aria-pressed":String(s.on),
+      onclick:()=>{s.on=!s.on;b.className="btn "+(s.on?"":"sub");b.setAttribute("aria-pressed",String(s.on));b.textContent=(s.on?"✓ ":"")+s.name;sel=s.on?s:null;draw(true);paintEdit()}},(s.on?"✓ ":"")+s.name);
+    chk.append(b);
+  });
+  /* 選んだ札の直し（文字・大きさ・見た目） */
+  const edit=el("div",{});
+  function paintEdit(){
+    if(!sel||!sel.on){edit.replaceChildren(el("p",{class:"meta",text:"札をさわると、ここで文字・大きさ・見た目を直せます。"}));return}
+    const inp=el("input",{class:"t",maxlength:"60","aria-label":"札の文字"});inp.value=sel.text;
+    inp.addEventListener("input",()=>{sel.text=clean(inp.value,60)||" ";draw(true)});
+    const s=sel;
+    edit.replaceChildren(
+      el("p",{class:"meta",style:"margin:6px 0 2px",text:"選んでいる札："+s.name}),inp,
+      el("div",{class:"btns"},
+        el("button",{class:"btn sub",style:"flex:1",text:"文字 小さく",onclick:()=>{s.sz=Math.max(.4,+(s.sz-.1).toFixed(2));draw(true)}}),
+        el("button",{class:"btn sub",style:"flex:1",text:"文字 大きく",onclick:()=>{s.sz=Math.min(2,+(s.sz+.1).toFixed(2));draw(true)}})),
+      el("div",{class:"btns"},...CSTYLE.map((n,i)=>el("button",{class:"btn "+(s.st===i?"":"sub"),style:"flex:1;padding:6px",text:n,onclick:()=>{s.st=i;draw(true);paintEdit()}}))));
+  }
+  /* ③ 文 */
+  const ta=el("textarea",{class:"t",style:"min-height:180px","aria-label":"投稿の文"});ta.value=kind==="report"?igReportText(ev):igNoticeText(ev);
+  const fin=()=>{draw(false);out=cv.toDataURL("image/jpeg",.9);draw(true);return out};
+  const fname="庵_"+(kind==="report"?"報告":"告知")+"_"+iso(ev.date)+".jpg";
+  const step=(n,t)=>el("h4",{style:"margin:14px 0 6px;color:#1d4e89",text:n+" "+t});
+  modal([el("h3",{text:"🖼️ 写真に文字をのせて、インスタへ"}),
+    step("①","写真をえらぶ"),srcBox,
+    step("②","のせる文字をえらぶ"),chk,
+    step("③","指で動かす"),
+    el("p",{class:"meta",style:"margin:0 0 6px",text:"札をさわって動かします。札の外をさわると写真が動きます（はみ出す部分の調整）。"}),
+    cv,edit,
+    step("④","文をコピー"),ta,
+    el("button",{class:"btn wide",style:"margin-top:6px",text:"文をコピー",onclick:()=>copyText(ta)}),
+    step("⑤","画像をインスタへ"),
+    el("p",{class:"meta",style:"margin:0 0 6px",text:"「インスタへ送る」で出る一覧から Instagram を選び、文は投稿画面で長押しして貼り付けます。一覧が出ないときは「画像を保存」してから⑥で開いてください。"}),
+    el("div",{class:"btns"},
+      el("button",{class:"btn",style:"flex:1;background:#c13584;border-color:#c13584",text:"インスタへ送る",onclick:()=>shareImg(fin(),fname)}),
+      el("button",{class:"btn sub",style:"flex:1",text:"画像を保存",onclick:()=>saveImg(fin(),fname)})),
+    step("⑥","投稿できたら"),
+    igOpenLink(),
+    el("div",{class:"btns"},
+      el("button",{class:"btn green",style:"flex:1",text:"✅ 投稿しました",onclick:async()=>{
+        const k=kind==="report"?"igReport":"igNotice";
+        if(await S.update("events",ev.id,{[k]:iso(TODAY)})){toast((kind==="report"?"報告":"告知")+"済みの印を付けました");detail(ev)}}}),
+      el("button",{class:"btn sub",style:"flex:1",text:"◀ もどる",onclick:()=>detail(ev)}))]);
+  paintSrc();paintEdit();
+  if(document.fonts&&document.fonts.ready)try{await document.fonts.ready}catch(e){}
+  await useSrc(0);
+}
+/* スマホの「共有」でインスタへ渡す。できない画面では保存に切り替える */
+async function shareImg(data,name){
+  try{
+    const f=new File([dataToBlob(data)],name,{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  toast("この画面からは直接送れません。画像を保存します");
+  saveImg(data,name);
+}
+async function igNotice(ev){
+  ev=byId(ev.id);if(!ev)return;
+  const ta=el("textarea",{class:"t",style:"min-height:260px","aria-label":"投稿の文"});ta.value=igNoticeText(ev);
+  const img=el("img",{alt:"投稿の画像",style:"width:100%;border-radius:10px;border:2px solid var(--line);min-height:120px;background:#eee"});
+  let data="";
+  modal([el("h3",{text:"📷 インスタ用：告知"}),
+    el("p",{class:"meta",text:"文と画像を用意しました。文は直せます。①②のあと③でインスタを開き、新しい投稿に画像と文を入れてください。"}),
+    el("button",{class:"btn wide",style:"background:#c13584;border-color:#c13584;margin-bottom:8px",text:"🖼️ 写真に文字をのせて作る（指で動かせます）",onclick:()=>igCompose(ev,"notice")}),
+    el("p",{class:"meta",text:"そのまま使うときは、下の①②③の順に。"}),
+    img,ta,
+    el("button",{class:"btn wide",style:"margin-top:8px",text:"① 文をコピー",onclick:()=>copyText(ta)}),
+    el("button",{class:"btn wide",style:"margin-top:6px",text:"② 画像を保存",onclick:()=>{if(data)saveImg(data,"庵_告知_"+iso(ev.date)+".jpg")}}),
+    igOpenLink(),
+    el("div",{class:"btns"},
+      el("button",{class:"btn green",style:"flex:1",text:ev.igNotice?"✅ 告知済み（"+ev.igNotice.slice(5).replace("-","/")+"）":"✅ 投稿しました",onclick:async()=>{if(await S.update("events",ev.id,{igNotice:iso(TODAY)})){toast("告知済みの印を付けました");detail(ev)}}}),
+      el("button",{class:"btn sub",style:"flex:1",text:"◀ もどる",onclick:()=>detail(ev)}))]);
+  try{data=await igNoticeImage(ev);img.src=data}catch(e){img.alt="画像を作れませんでした";toast("画像を作れませんでした")}
+}
+function igReport(ev){
+  ev=byId(ev.id);if(!ev)return;
+  const ps=evPics(ev.id).filter(p=>p.ok);
+  const ta=el("textarea",{class:"t",style:"min-height:200px","aria-label":"投稿の文"});ta.value=igReportText(ev);
+  const list=el("div",{});
+  ps.forEach((p,i)=>list.append(el("div",{style:"display:flex;gap:8px;align-items:center;margin-top:6px"},
+    el("img",{src:p.data,alt:"",style:"width:96px;height:96px;object-fit:cover;border-radius:8px;flex:none"}),
+    el("button",{class:"btn sub",style:"flex:1",text:"② "+(i+1)+"枚目を保存",onclick:()=>saveImg(p.data,"庵_報告_"+iso(ev.date)+"_"+(i+1)+".jpg")}))));
+  modal([el("h3",{text:"📷 インスタ用：開催報告"}),
+    el("p",{class:"meta",text:"「インスタに使ってよい」写真だけを並べています（"+ps.length+"枚）。インスタでは1回の投稿に何枚かまとめて入れられます。"}),
+    ps.length?el("button",{class:"btn wide",style:"background:#c13584;border-color:#c13584;margin-bottom:8px",text:"🖼️ 写真に文字をのせて作る（指で動かせます）",onclick:()=>igCompose(ev,"report")}):null,
+    ta,
+    el("button",{class:"btn wide",style:"margin-top:8px",text:"① 文をコピー",onclick:()=>copyText(ta)}),
+    ps.length?list:el("p",{class:"meta",text:"使ってよい写真がまだありません。"}),
+    igOpenLink(),
+    el("div",{class:"btns"},
+      el("button",{class:"btn green",style:"flex:1",text:ev.igReport?"✅ 報告済み（"+ev.igReport.slice(5).replace("-","/")+"）":"✅ 投稿しました",onclick:async()=>{if(await S.update("events",ev.id,{igReport:iso(TODAY)})){toast("報告済みの印を付けました");detail(ev)}}}),
+      el("button",{class:"btn sub",style:"flex:1",text:"◀ もどる",onclick:()=>detail(ev)}))]);
+}
+/* --- 詳しくの画面に出す、管理者のインスタの欄 --- */
+function igSection(ev){
+  if(!adminMode()||!isLive(ev)||ev.canceled) return null;
+  const okN=evPics(ev.id).filter(p=>p.ok).length, after=dayDiff(ev.date,TODAY)<=0;
+  return el("div",{class:"card",style:"margin-top:10px;border-color:#c13584"},
+    el("h3",{text:"📷 インスタ（管理者）"}),
+    el("div",{},
+      el("span",{class:"badge "+(ev.igNotice?"b-green":"b-gray"),text:ev.igNotice?"告知済み":"告知まだ"}),
+      after?el("span",{class:"badge "+(ev.igReport?"b-green":"b-gray"),text:ev.igReport?"報告済み":"報告まだ（使ってよい写真 "+okN+"枚）"}):null),
+    el("div",{class:"btns"},
+      el("button",{class:"btn sub",style:"flex:1",text:"告知の投稿を作る",onclick:()=>igNotice(ev)}),
+      after?el("button",{class:"btn sub",style:"flex:1",text:"開催報告を作る",onclick:()=>igReport(ev)}):null));
+}
+/* --- 管理者の設定 --- */
+function igSettings(){
+  const c=igCfg(), raw=(S.raw.config&&S.raw.config.ig)||{};
+  const u=el("input",{class:"t",maxlength:"200",placeholder:"https://www.instagram.com/○○○/"});u.value=clean(raw.url,200);
+  const t=el("input",{class:"t",maxlength:"300"});t.value=c.tags;
+  const cl=el("textarea",{class:"t",maxlength:"200",style:"min-height:80px"});cl.value=c.closing;
+  return el("div",{class:"card"},
+    el("h3",{text:"📷 インスタの設定"}),
+    el("label",{class:"f"},"庵のインスタの住所",el("small",{text:"　「インスタを見る」「インスタを開く」に使います"}),u),
+    el("label",{class:"f"},"いつも付けるハッシュタグ",t),
+    el("label",{class:"f"},"告知の結びの文",cl),
+    el("button",{class:"btn",style:"margin-top:8px",text:"設定を保存",onclick:async()=>{
+      const url=clean(u.value,200),lk=checkLink(url);if(!lk.ok){toast(lk.msg);return}
+      if(await S.set("config","ig",{url:url,tags:clean(t.value,300),closing:clean(cl.value,200,true)}))toast("インスタの設定を保存しました")}}));
+}
+
+/* ===== タブ1：今月のイベント（カレンダー） ===== */
+function tab1(){
+  const y=calMonth.getFullYear(), m=calMonth.getMonth(), evs0=events.filter(visible);
+  const root=el("section",{},el("h2",{text:y+"年"+(m+1)+"月"}));
+  root.append(el("button",{class:"btn big-add",text:"＋ イベントを追加する",onclick:()=>{tab=4;render();scrollTo(0,0)}}));
+  const igu=igCfg().url;
+  if(igu) root.append(el("a",{class:"btn sub wide",href:igu,target:"_blank",rel:"noopener noreferrer",style:"margin-bottom:8px"},"📷 庵のインスタを見る"));
+  root.append(el("div",{class:"cal-head"},
+    el("button",{class:"btn sub",text:"◀ 前の月",onclick:()=>{calMonth=new Date(y,m-1,1);calSel=null;render()}}),
+    (y!==TODAY.getFullYear()||m!==TODAY.getMonth())?el("button",{class:"btn",text:"今月へ",onclick:()=>{calMonth=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);calSel=null;render()}}):null,
+    el("button",{class:"btn sub",text:"次の月 ▶",onclick:()=>{calMonth=new Date(y,m+1,1);calSel=null;render()}})));
+  const g=el("div",{class:"cal"});
+  DOW.forEach((w,i)=>g.append(el("div",{class:"dow "+(i===0?"sun":i===6?"sat":""),text:w})));
+  const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++) g.append(el("div",{class:"empty"}));
+  for(let dd=1;dd<=days;dd++){
+    const dt=new Date(y,m,dd), evs=evs0.filter(e=>sameDay(e.date,dt));
+    const cls="d"+(evs.length?" has":"")+(sameDay(dt,TODAY)?" today":"")+(calSel&&sameDay(calSel,dt)?" sel":"");
+    g.append(el("button",{class:cls,"aria-label":jp(dt)+(evs.length?" イベント"+evs.length+"件":""),onclick:()=>{calSel=dt;render()}},
+      String(dd),evs.length?el("span",{class:"dot",text:"●"+evs.length}):null));
+  }
+  root.append(g);
+  /* 日を選んでいないときは「昨日から2週間（今日＋14日まで）」を日付順に出す */
+  const wFrom=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()-1), wTo=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+14);
+  const show=calSel?evs0.filter(e=>sameDay(e.date,calSel)):evs0.filter(e=>{const d=dayDiff(e.date,TODAY);return d>=-1&&d<=14}).sort((a,b)=>a.date-b.date);
+  root.append(el("h2",{text:calSel?jp(calSel)+"の予定":"昨日から2週間の予定"}));
+  if(!calSel) root.append(el("p",{class:"meta",text:jp(wFrom)+" 〜 "+jp(wTo)}));
+  if(!show.length) root.append(el("p",{text:"予定はありません。"}));
+  for(const ev of show) root.append(el("div",{class:"card"+(isNew(ev)?" new":"")},newTag(ev),el("h3",{text:ev.title}),el("div",{class:"meta",text:whenWhere(ev)}),badges(ev),actionBtns(ev)));
+  return root;
+}
+
+/* ===== タブ2：最新のお知らせ（1ページずつ横に） ===== */
+function tab2(){
+  const list=events.filter(visible).sort((a,b)=>b.posted-a.posted||b.date-a.date);
+  const root=el("section",{},el("h2",{text:"最新のお知らせ"}));
+  if(!list.length){root.append(el("p",{text:"お知らせはまだありません。"}));return root}
+  root.append(el("p",{class:"meta",text:"指で横にずらすか、下のボタンで1枚ずつ見られます。"}));
+  slideIdx=Math.max(0,Math.min(list.length-1,slideIdx));
+  const sl=el("div",{class:"slider"});
+  list.forEach(ev=>sl.append(el("article",{class:"slide"+(isNew(ev)?" new":"")},newTag(ev),
+    el("img",{class:"ph",src:ev.photo,alt:ev.title+"の写真"}),
+    el("div",{class:"body"},el("div",{class:"meta",text:"お知らせ日 "+jp(ev.posted)}),el("h3",{text:ev.title}),
+      el("div",{class:"meta",text:whenWhere(ev)}),el("p",{class:"pre",text:ev.body}),badges(ev),linkBox(ev.link),actionBtns(ev)))));
+  const label=()=>(slideIdx+1)+" ／ "+list.length+" 枚目";
+  const dots=el("div",{class:"dots",text:label()});
+  const go=n=>{slideIdx=Math.max(0,Math.min(list.length-1,n));sl.scrollTo({left:(sl.clientWidth+12)*slideIdx,behavior:"smooth"});dots.textContent=label()};
+  sl.addEventListener("scroll",()=>{const i=Math.round(sl.scrollLeft/(sl.clientWidth+12));if(i!==slideIdx&&i>=0&&i<list.length){slideIdx=i;dots.textContent=label()}});
+  root.append(sl,dots,el("div",{class:"pager"},el("button",{class:"btn sub",text:"◀ 前へ",onclick:()=>go(slideIdx-1)}),el("button",{class:"btn sub",text:"次へ ▶",onclick:()=>go(slideIdx+1)})));
+  setTimeout(()=>{sl.scrollLeft=(sl.clientWidth+12)*slideIdx},0);
+  return root;
+}
+
+/* ===== タブ3：参加者集計 ===== */
+function warnOver(id){const ev=byId(id);if(ev&&ev.cap!=null&&going(ev).length>ev.cap)toast("定員（"+ev.cap+"人）を超えています。定員を増やすか、人数を確かめてください")}
+function tab3(){
+  const root=el("section",{},el("h2",{text:"参加者の集計"}));
+  root.append(el("p",{class:"meta",text:"名前は、このページを開ける人みんなに見えます。主催者と管理者は人数や名前を直せます。"}));
+  const list=events.filter(visible);
+  if(!list.length) root.append(el("p",{text:"イベントはまだありません。"}));
+  for(const ev of list){
+    const id=ev.id, g=going(ev), cx=ev.att.filter(a=>a.s==="キャンセル"), st=stage(ev);
+    const card=el("div",{class:"card",id:"ev-"+id},
+      el("h3",{text:ev.title}),el("div",{class:"meta",text:jp(ev.date)+"　主催 "+ev.host+"さん"}),
+      el("div",{style:"display:flex;flex-wrap:wrap;column-gap:18px;align-items:baseline;margin:6px 0"},
+        el("div",{style:"white-space:nowrap"},el("span",{class:"count",text:g.length}),"人 参加"),
+        el("div",{class:"meta",text:capText(ev.cap)+(ev.capNote?"（"+ev.capNote+"）":"")}),
+        el("div",{class:"meta",text:"キャンセル "+cx.length+"人"})),
+      el("span",{class:"badge "+st.cls,text:st.label}));
+    const editable=canEdit(ev), tb=el("div",{class:"list"});
+    ev.att.forEach(a=>{
+      const tr=el("div",{class:"arow"},el("span",{class:"an",text:a.n}),
+        el("span",{},el("span",{class:"badge "+(a.s==="参加"?"b-green":a.late?"b-red":"b-gray"),text:a.s+(a.s==="キャンセル"&&a.late?"（締切後）":"")})));
+      if(editable) tr.append(el("span",{class:"ab"},
+        el("button",{class:"btn sub",style:"min-height:44px;padding:4px 10px",text:a.s==="参加"?"キャンセルに":"参加に戻す",onclick:async()=>{if(await attSet(id,a.n,a.s==="参加"?"キャンセル":"参加",false))warnOver(id)}}),
+        el("button",{class:"btn red",style:"min-height:44px;padding:4px 10px;margin-left:4px","aria-label":a.n+"を名簿から消す",text:"消す",
+          onclick:()=>askSure("名簿から消しますか？",[a.n+"さん（"+ev.title+"）","消すと記録が残りません。来られなくなった方は「キャンセルに」を使うと記録が残ります。"],"消す",()=>S.del("att",a.id))})));
+      tb.append(tr);
+    });
+    card.append(tb);
+    if(editable){
+      const rest=MEMBERS.filter(m=>!ev.att.some(a=>a.n===m.name));
+      const sel=el("select",{class:"t","aria-label":"追加する人"},...rest.map(m=>el("option",{value:m.name,text:m.name})));
+      const nm=el("input",{class:"t",placeholder:"電話で受けた方など",maxlength:"20"});
+      const ni=el("input",{class:"t",maxlength:"30",placeholder:"例：先着順・お子さん連れ可"});ni.value=ev.capNote;
+      const addName=async raw=>{const r=normName(raw);if(!r.ok){toast(r.msg);return}const v=r.name, cur=byId(id);
+        if(cur&&cur.att.some(a=>a.n===v)){toast("「"+v+"」さんは、すでに名簿にあります");return}
+        if(await attSet(id,v,"参加",false))warnOver(id)};
+      card.append(el("details",{style:"margin-top:10px"},el("summary",{style:"font-weight:700;min-height:44px",text:"✏️ 主催者の編集"}),
+        el("button",{class:"btn sub wide",style:"margin-top:6px",text:"イベントの内容を直す・中止する",onclick:()=>detail(ev)}),
+        rest.length?el("div",{},el("label",{class:"f",text:"登録済みの名前から追加"}),sel,
+          el("button",{class:"btn",style:"margin-top:6px",text:"追加",onclick:()=>addName(sel.value)})):null,
+        el("label",{class:"f",text:"名前を手で追加"}),nm,
+        el("button",{class:"btn",style:"margin-top:6px",text:"追加",onclick:()=>addName(nm.value)}),
+        el("label",{class:"f",text:"定員を変える（いま："+capText(ev.cap)+"）"}),
+        ev.cap==null
+          ? el("div",{class:"btns"},el("button",{class:"btn sub",text:"定員を決める",onclick:()=>S.update("events",id,{cap:Math.max(g.length,10)})}))
+          : el("div",{class:"btns"},
+              el("button",{class:"btn sub",text:"−1",onclick:()=>{if(ev.cap>Math.max(1,g.length))S.update("events",id,{cap:ev.cap-1});else toast("いまの参加人数より少なくはできません")}}),
+              el("button",{class:"btn sub",text:"＋1",onclick:()=>{if(ev.cap<999)S.update("events",id,{cap:ev.cap+1})}}),
+              el("button",{class:"btn sub",text:"制限なしにする",onclick:()=>S.update("events",id,{cap:0})})),
+        el("label",{class:"f",text:"定員の補足（自由に追記）"}),ni,
+        el("button",{class:"btn",style:"margin-top:6px",text:"補足を保存",onclick:async()=>{if(await S.update("events",id,{capNote:clean(ni.value,30)}))toast("補足を保存しました")}})));
+    }
+    root.append(card);
+  }
+  if(adminMode()) root.append(igSettings(),adminTools());
+  return root;
+}
+/* ===== テスト運用の道具：一括削除（管理者だけ） ===== */
+function adminTools(){
+  const nE=Object.keys(S.raw.events).length, nA=Object.keys(S.raw.att).length, nM=Object.keys(S.raw.members).length, nP=Object.keys(S.raw.pics||{}).length;
+  const colJobs=cols=>{const j=[];cols.forEach(c=>Object.keys(S.raw[c]).forEach(id=>j.push([c,id])));return j};
+  const ask=(label,cols,lines)=>askSure(label+"を消しますか？",lines.concat(["消したものは元に戻せません。"]),"すべて消す",()=>wipe(colJobs(cols)));
+  /* 仮データ＝玄ちゃんが見本として入れたもの（印つき）。その見本イベントへの参加の記録も一緒に消す */
+  const sEv=Object.keys(S.raw.events).filter(id=>S.raw.events[id]&&S.raw.events[id].sample===true);
+  const sAtt=Object.keys(S.raw.att).filter(id=>{const v=S.raw.att[id];return v&&(v.sample===true||sEv.includes(v.ev))});
+  const sMem=Object.keys(S.raw.members).filter(id=>/^sm\d\d$/.test(id));
+  const sPic=Object.keys(S.raw.pics||{}).filter(id=>{const v=S.raw.pics[id];return v&&sEv.includes(v.ev)});
+  const sJobs=sAtt.map(id=>["att",id]).concat(sPic.map(id=>["pics",id]),sEv.map(id=>["events",id]),sMem.map(id=>["members",id]));
+  return el("div",{class:"card",style:"border-color:var(--red)"},
+    el("h3",{text:"🧹 見本のデータの道具（管理者だけ）"}),
+    el("p",{class:"meta",text:"テストで入れたデータをまとめて消せます。いま：イベント "+nE+"件／参加の記録 "+nA+"件／当日の写真 "+nP+"枚／名前 "+nM+"件"}),
+    el("div",{id:"wipeMsg",class:"meta","aria-live":"polite"}),
+    sJobs.length?el("button",{class:"btn red wide",style:"margin-top:6px",text:"仮データ（見本）だけを消す",onclick:()=>askSure("仮データ（見本）を消しますか？",["見本のイベント "+sEv.length+"件、その参加の記録 "+sAtt.length+"件、見本の名前 "+sMem.length+"件を消します。","皆さんが自分で入れたイベントと名前は残ります。","消したものは元に戻せません。"],"消す",()=>wipe(sJobs))}):null,
+    el("button",{class:"btn red wide",style:"margin-top:6px",text:"イベントと参加の記録をすべて消す",onclick:()=>ask("イベントと参加の記録",["att","pics","events"],["イベント "+nE+"件、参加の記録 "+nA+"件、当日の写真 "+nP+"枚を消します。","名前の登録は残ります。"])}),
+    el("button",{class:"btn red wide",style:"margin-top:6px",text:"名前の登録をすべて消す",onclick:()=>ask("名前の登録",["members"],["名前 "+nM+"件を消します。","イベントと参加の記録は残ります。"])}),
+    el("button",{class:"btn red wide",style:"margin-top:6px",text:"全部まとめて消す（まっさらに戻す）",onclick:()=>ask("すべてのデータ",["att","pics","events","members"],["イベント "+nE+"件、参加の記録 "+nA+"件、当日の写真 "+nP+"枚、名前 "+nM+"件を消します。","インスタの設定は残ります。"])}));
+}
+let wiping=false;
+async function wipe(jobs){
+  if(wiping)return;if(!S.canWrite){toast("この画面では書き込めません（見るだけの権限です）");return}
+  wiping=true;
+  let done=0,fail=0;
+  const say=t=>{const m=document.getElementById("wipeMsg");if(m)m.textContent=t};
+  for(const [c,id] of jobs){
+    try{if(S.db)await S.db.collection(c).doc(id).delete();delete S.raw[c][id];done++}catch(e){fail++}
+    if(done%5===0)say("消しています… "+done+"／"+jobs.length);
+  }
+  wiping=false;rebuild();
+  toast(fail?(done+"件を消しました。"+fail+"件は消せませんでした。もう一度お試しください"):(done+"件を消しました"));
+}
+
+/* ===== タブ4：募集の画面（見本と作成・修正） ===== */
+function emptyDraft(){return {title:"",date:"",time:"",place:"",fee:"",bring:"",cap:"10",capNone:false,capNote:"",deadline:"",body:"",link:"",photo:"",emoji:DEF_ILL[0],c1:DEF_ILL[2],c2:DEF_ILL[3]}}
+let draft=emptyDraft(), editingId=null, saving=false;
+/* 書きかけを、その人のスマホに覚えておく（写真えらびの途中で画面が開き直されても消えないように） */
+function saveDraft(){try{localStorage.setItem("an_draft",JSON.stringify({d:draft,e:editingId,t:Date.now()}))}catch(e){}}
+function resetDraft(){draft=emptyDraft();editingId=null;photoSrc=null;photoNote="";try{localStorage.removeItem("an_draft")}catch(e){}}
+function restoreDraft(){
+  try{
+    const v=JSON.parse(localStorage.getItem("an_draft")||"null");
+    if(v&&v.d&&typeof v.d==="object"&&Date.now()-(+v.t||0)<24*3600*1000){
+      const d=emptyDraft();
+      for(const k in d){if(k==="capNone")d[k]=v.d[k]===true;else if(typeof v.d[k]==="string")d[k]=v.d[k].slice(0,k==="photo"?300000:400)}
+      if(d.photo&&!d.photo.startsWith("data:image/jpeg;base64,"))d.photo="";
+      draft=d;editingId=typeof v.e==="string"?v.e:null;
+    }
+    const t=JSON.parse(localStorage.getItem("an_tab")||"null");
+    if(t&&[1,2,3,4].includes(t.tab)&&Date.now()-(+t.t||0)<15*60*1000)tab=t.tab;
+  }catch(e){}
+}
+let savedTab=0;
+function saveTab(){if(savedTab===tab)return;savedTab=tab;try{localStorage.setItem("an_tab",JSON.stringify({tab:tab,t:Date.now()}))}catch(e){}}
+
+/* ===== 絵と写真 ===== */
+let photoSrc=null, photoPos=.5, photoRot=0, photoNote="", picHolder=null, curDrawPv=null, picHelpOpen=false;
+function refreshPic(){
+  if(picHolder&&picHolder.isConnected){picHolder.replaceChildren(...picParts());if(curDrawPv)curDrawPv()}
+  saveDraft();
+}
+function pickIllust(i){
+  const x=ILLUSTS[i];draft.emoji=x[0];draft.c1=x[2];draft.c2=x[3];
+  if(draft.photo){draft.photo="";photoSrc=null;photoNote="絵に切り替えました"}else photoNote="";
+  refreshPic();
+}
+/* 写真は横4：縦3に切りぬいて保存する。どこを切りぬくかは「ずらす」ボタンで決める */
+function photoGeom(){
+  if(!photoSrc)return null;
+  const r=photoRot%2, sw=r?photoSrc.height:photoSrc.width, sh=r?photoSrc.width:photoSrc.height, wide=sw/sh>4/3;
+  const cw=wide?sh*4/3:sw, ch=wide?sh:sw*3/4;
+  return {sw,sh,wide,cw,ch,slack:wide?sw-cw:sh-ch};
+}
+function bakePhoto(){
+  const g=photoGeom(), cx=g.wide?g.slack*photoPos:0, cy=g.wide?0:g.slack*photoPos;
+  let out="";
+  for(const [W0,q] of [[800,.75],[640,.6],[480,.5]]){
+    const W=Math.max(4,Math.min(W0,Math.round(g.cw))), H=Math.max(3,Math.round(W*3/4)), k=W/g.cw;
+    const c=document.createElement("canvas");c.width=W;c.height=H;
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
+    x.setTransform(k,0,0,k,-cx*k,-cy*k);
+    if(photoRot===1){x.translate(g.sw,0);x.rotate(Math.PI/2)}
+    else if(photoRot===2){x.translate(g.sw,g.sh);x.rotate(Math.PI)}
+    else if(photoRot===3){x.translate(0,g.sh);x.rotate(-Math.PI/2)}
+    x.drawImage(photoSrc,0,0);
+    out=c.toDataURL("image/jpeg",q);c.width=c.height=0;
+    if(out.length<=220000)break;
+  }
+  if(out.length>220000||!out.startsWith("data:image/jpeg;base64,"))throw new Error("fail");
+  draft.photo=out; // 描き直した絵なので、撮影場所(GPS)などの情報は残らない
+}
+async function usePhoto(file){
+  photoNote="読み込み中…";refreshPic();
+  try{
+    if(!file)throw new Error("none");
+    if(file.size>15*1024*1024)throw new Error("big");
+    if(file.type&&!file.type.startsWith("image/"))throw new Error("type");
+    let src;
+    try{src=await createImageBitmap(file)}
+    catch(e){ // 古い機種向けの予備の読み方
+      const url=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(file)});
+      src=await new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ng;im.src=url});
+    }
+    // 大きな写真は先に縮めて持つ（スマホの記憶を使いすぎないため）
+    const r=Math.min(1,1600/Math.max(src.width,src.height)), c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(src.width*r));c.height=Math.max(1,Math.round(src.height*r));
+    c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+    if(src.close)src.close();
+    photoSrc=c;photoPos=.5;photoRot=0;
+    bakePhoto();photoNote="写真を入れました";
+  }catch(e){
+    const m=e&&e.message;
+    photoNote=m==="big"?"写真が大きすぎます（15MBまで）":m==="type"?"写真ではないファイルでした":"写真を読み込めませんでした。別の写真でお試しください";
+  }
+  refreshPic();
+}
+function adjustPhoto(fn){try{fn();bakePhoto();photoNote=""}catch(e){photoNote="うまく直せませんでした"}refreshPic()}
+document.getElementById("photoIn").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)usePhoto(f)});
+function picParts(){
+  const parts=[], sb="min-height:48px;padding:4px 12px";
+  parts.push(el("img",{src:draft.photo||art(draft.c1,draft.c2,draft.emoji),alt:"いま選んでいる絵",style:"width:100%;max-width:300px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin:6px auto;border:2px solid var(--line)"}));
+  if(photoNote)parts.push(el("div",{class:"meta",style:"text-align:center","aria-live":"polite",text:photoNote}));
+  if(draft.photo){
+    const g=photoGeom(), row=el("div",{class:"btns",style:"justify-content:center"});
+    if(g){
+      if(g.slack>g.cw*.02){
+        const b1=el("button",{class:"btn sub",style:sb,text:g.wide?"◀ 左へ":"▲ 上へ",onclick:()=>adjustPhoto(()=>{photoPos=Math.max(0,photoPos-.25)})});
+        const b2=el("button",{class:"btn sub",style:sb,text:g.wide?"右へ ▶":"下へ ▼",onclick:()=>adjustPhoto(()=>{photoPos=Math.min(1,photoPos+.25)})});
+        if(photoPos<=0){b1.disabled=true;b1.style.opacity=.4}
+        if(photoPos>=1){b2.disabled=true;b2.style.opacity=.4}
+        row.append(b1,b2);
+      }
+      row.append(el("button",{class:"btn sub",style:sb,text:"↻ 回す",onclick:()=>adjustPhoto(()=>{photoRot=(photoRot+1)%4;photoPos=.5})}));
+    }
+    row.append(el("button",{class:"btn red",style:sb,text:"写真を外す",onclick:()=>{draft.photo="";photoSrc=null;photoNote="写真を外しました";refreshPic()}}));
+    parts.push(row);
+  }
+  const grid=el("div",{class:"tiles",role:"group","aria-label":"絵をえらぶ"});
+  ILLUSTS.forEach((x,i)=>{
+    const on=!draft.photo&&draft.emoji===x[0];
+    grid.append(el("button",{class:"tile"+(on?" on":""),type:"button","aria-pressed":String(on),"aria-label":x[1],style:"background:linear-gradient(135deg,"+x[2]+","+x[3]+")",onclick:()=>pickIllust(i)},
+      (illIcon(x[0])?el("span",{class:"te","aria-hidden":"true"},el("img",{src:illIcon(x[0]),alt:"",style:"width:1.5em;height:1.5em;display:block;margin:auto"})):el("span",{class:"te","aria-hidden":"true",text:x[0]})),el("span",{class:"tn",text:x[1]})));
+  });
+  parts.push(grid);
+  parts.push(el("label",{class:"btn sub wide",for:"photoIn",style:"margin-top:10px"},draft.photo?"📷 別の写真にする":"📷 写真を使う"));
+  /* 予備の入れ方（機種によって上のボタンが開かないとき用） */
+  const nat=el("input",{type:"file",accept:"image/*",class:"t","aria-label":"写真を選ぶ（予備）"});
+  nat.addEventListener("change",()=>{const f=nat.files&&nat.files[0];nat.value="";if(f)usePhoto(f)});
+  const paste=el("div",{class:"t",contenteditable:"true",role:"textbox","aria-label":"写真の貼り付け枠",inputmode:"none",style:"min-height:64px;border-style:dashed;color:var(--sub)"});
+  paste.addEventListener("input",()=>{paste.textContent=""});
+  paste.addEventListener("paste",ev=>{const it=ev.clipboardData&&ev.clipboardData.items;ev.preventDefault();if(it)for(const y of it){if(y.type.startsWith("image/")){const f=y.getAsFile();if(f){usePhoto(f);return}}}photoNote="貼り付けたものが写真ではありませんでした";refreshPic()});
+  const help=el("details",{style:"margin-top:8px"},el("summary",{style:"min-height:44px;color:var(--sub)",text:"写真がうまく選べないとき"}),
+    el("div",{class:"meta",text:"Claudeのアプリの中では、写真を選ぶ画面が開かないことがあります。Chrome（クローム）でこのページを開くと選べます。"}),
+    el("div",{class:"meta",style:"margin-top:8px",text:"こちらの欄からも選べます。"}),nat,
+    el("div",{class:"meta",style:"margin-top:8px",text:"コピーした写真は、下の枠を長押し →「貼り付け」"}),paste);
+  if(picHelpOpen)help.setAttribute("open","");
+  help.addEventListener("toggle",()=>{picHelpOpen=help.open});
+  parts.push(help);
+  return parts;
+}
+/* 直す画面を開く前にいた場所（戻るボタン用） */
+let editFrom=null;
+function goBack(){
+  const f=editFrom;editFrom=null;
+  tab=(f&&f.tab>=1&&f.tab<=3)?f.tab:1;render();
+  const c=f&&tab===3?document.getElementById("ev-"+f.id):null;
+  if(c)c.scrollIntoView({block:"start"});else scrollTo(0,0);
+}
+/* 過去のイベントをコピーして、新しいイベントの下書きにする（開催日と締切日は入れ直す） */
+function copyFrom(ev){
+  ev=byId(ev.id);if(!ev)return;
+  photoSrc=null;photoNote="";editingId=null;editFrom=null;
+  draft=Object.assign(emptyDraft(),{title:ev.title,time:ev.time,place:ev.place,fee:ev.fee,bring:ev.bring,cap:ev.cap==null?"10":String(ev.cap),capNone:ev.cap==null,capNote:ev.capNote,body:ev.body,link:ev.link,photo:ev.rawPhoto,emoji:ev.emoji,c1:ev.c1,c2:ev.c2});
+  saveDraft();closeModal();tab=4;render();scrollTo(0,0);
+  toast("コピーしました。開催日と締切日を入れてください");
+}
+function pickCopy(){
+  const list=events.filter(visible).sort((a,b)=>b.date-a.date);
+  modal([el("h3",{text:"どのイベントをコピーしますか？"}),
+    list.length?null:el("p",{text:"コピーできるイベントがまだありません。"}),
+    ...list.map(ev=>el("button",{class:"btn sub wide",style:"margin-top:6px;justify-content:flex-start;text-align:left",onclick:()=>copyFrom(ev)},
+      el("img",{src:ev.photo,alt:"",style:"width:56px;height:42px;object-fit:cover;border-radius:6px;flex:none"}),
+      el("span",{},el("b",{text:ev.title}),el("br",{}),el("span",{class:"meta",text:jp(ev.date)})))),
+    el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"やめる",onclick:closeModal}))]);
+}
+function startEdit(ev){
+  ev=byId(ev.id);if(!ev)return;
+  editFrom={tab:tab,id:ev.id};
+  editingId=ev.id;if(mode!=="主催"){mode="主催";saveMe()}
+  draft={title:ev.title,date:iso(ev.date),time:ev.time,place:ev.place,fee:ev.fee,bring:ev.bring,cap:ev.cap==null?"10":String(ev.cap),capNone:ev.cap==null,capNote:ev.capNote,deadline:iso(ev.deadline),body:ev.body,link:ev.link,photo:ev.rawPhoto,emoji:ev.emoji,c1:ev.c1,c2:ev.c2};
+  photoSrc=null;photoNote="";saveDraft();
+  closeModal();tab=4;render();scrollTo(0,0);
+}
+function tab4(){
+  const editing=editingId!=null?byId(editingId):null;
+  if(editingId!=null&&!editing)resetDraft();
+  const root=el("section",{},el("h2",{text:editing?"イベントを直す":"募集の画面（見本と作成）"}));
+  if(editing) root.append(el("div",{class:"notice amber"},"✏️ 「"+editing.title+"」を直しています ",
+    el("button",{class:"btn sub",style:"min-height:44px;margin-left:6px",text:"◀ 直さずに戻る",onclick:()=>{resetDraft();goBack()}})));
+  else root.append(el("button",{class:"btn sub wide",text:"📋 過去のイベントをコピーして作る",onclick:pickCopy}));
+  root.append(el("p",{class:"meta",text:"下に入力すると、見本の画面がそのまま変わります。だれでも主催者になれます。参加者が作ったイベントは、管理者が確かめてから公開されます。"}));
+  const pv=el("div",{class:"preview"}), err=el("div",{class:"err",role:"alert"});
+  function field(key,label,opt){
+    const inp=opt&&opt.area?el("textarea",{class:"t",maxlength:"400"}):el("input",{class:"t",type:(opt&&opt.type)||"text",maxlength:(opt&&opt.max)||"60",placeholder:(opt&&opt.ph)||""});
+    inp.value=draft[key];
+    inp.addEventListener("input",()=>{draft[key]=inp.value;drawPv();saveDraft()});
+    return el("label",{class:"f"},label,opt&&opt.req?el("span",{class:"req",text:"必須"}):null,opt&&opt.small?el("small",{text:"　"+opt.small}):null,inp);
+  }
+  picHolder=el("div",{});picHolder.replaceChildren(...picParts());
+  const photoBlock=el("div",{},el("div",{class:"f",style:"font-weight:700;margin-top:12px"},"絵または写真"),picHolder);
+  function drawPv(){
+    const link=draft.link.trim(), lk=checkLink(link), dd=parseIso(draft.date), dl=parseIso(draft.deadline);
+    pv.replaceChildren(...[
+      el("div",{class:"meta",text:"▼ 参加者にはこう見えます"}),
+      el("img",{src:draft.photo||art(draft.c1,draft.c2,draft.emoji),alt:"",style:"width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px"}),
+      el("h3",{text:draft.title||"（イベント名）"}),
+      el("p",{},el("b",{text:"日時　"}),(dd?jp(dd):"（日にち）")+" "+draft.time),
+      el("p",{},el("b",{text:"場所　"}),draft.place||"（場所）"),
+      el("p",{},el("b",{text:"参加費　"}),draft.fee||"（例：無料）"),
+      el("p",{},el("b",{text:"持ち物　"}),draft.bring||"（例：なし）"),
+      el("p",{},el("b",{text:"定員　"}),(draft.capNone?"人数制限なし":(draft.cap||"?")+"人")+(draft.capNote?"（"+draft.capNote+"）":"")+"　",el("b",{text:"締切　"}),dl?jp(dl):"（締切日）"),
+      el("p",{},el("b",{text:"主催　"}),(editing?editing.host:me.name)+"さん"),
+      el("p",{class:"pre",text:draft.body||"（ひとこと説明）"}),
+      lk.ok&&!lk.empty?linkBox(link):null,
+      !lk.ok?el("div",{class:"warn",text:lk.msg}):null,
+      el("button",{class:"btn green wide",style:"margin-top:8px",text:"参加する（見本のボタン）",disabled:"disabled"})].filter(x=>x!=null&&x!==false));
+  }
+  root.append(pv,
+    el("div",{class:"card"},
+      field("title","イベント名",{ph:"例：秋のお茶会",max:"30",req:true}),
+      photoBlock,
+      field("date","開催日",{type:"date",req:true}),
+      field("time","時間",{ph:"例：14:00〜16:00",max:"20"}),
+      field("place","場所",{ph:"例：庵 和室",max:"30"}),
+      field("fee","参加費",{ph:"例：500円",max:"30"}),
+      field("bring","持ち物",{ph:"例：なし",max:"40"}),
+      (()=>{const capF=field("cap","定員（人）",{type:"number"}), ci=capF.querySelector("input");ci.min="1";ci.max="999";
+        /* 人数制限なしの時は、数字の代わりに「ー」を出す（入れた数字は残しておき、外すと戻る） */
+        const showCap=()=>{if(draft.capNone){ci.type="text";ci.value="ー";ci.disabled=true}else{ci.type="number";ci.value=draft.cap||"";ci.disabled=false}};showCap();
+        const cb=el("input",{type:"checkbox",id:"capNone",style:"width:28px;height:28px"});cb.checked=draft.capNone;
+        cb.addEventListener("change",()=>{draft.capNone=cb.checked;showCap();drawPv();saveDraft()});
+        return el("div",{},capF,el("label",{for:"capNone",style:"display:flex;gap:10px;align-items:center;min-height:56px;font-weight:700"},cb,"人数制限なし"))})(),
+      field("capNote","定員の補足",{ph:"例：先着順・お子さん連れ可・見学のみも可",max:"30",small:"自由に追記できます"}),
+      field("deadline","申込の締切日",{type:"date",req:true,small:"締切の2日前に再周知、締切日に主催者へ集計のお知らせが出ます"}),
+      field("body","ひとこと説明",{area:true}),
+      field("link","参考リンク",{ph:"https:// で始まるもの",max:"300",small:"主催者の責任で載せます"}),
+      el("div",{class:"note",text:"写真に人の顔が写る場合は、写っている方の了承を得てください。電話番号や住所は書かないでください。"}),
+      err,
+      el("button",{class:"btn wide big-add",text:editing?"この内容で直す":"この内容で告知する",onclick:()=>publish(err)}),
+      editing?el("button",{class:"btn sub wide",text:"◀ 直さずに戻る",onclick:()=>{resetDraft();goBack()}})
+             :el("button",{class:"btn sub wide",text:"入力を消して、はじめから",onclick:()=>{resetDraft();render();scrollTo(0,0)}})));
+  curDrawPv=drawPv;drawPv();
+  return root;
+}
+async function publish(err){
+  if(saving)return;
+  const editing=editingId!=null?byId(editingId):null, miss=[];
+  if(!clean(draft.title,30)) miss.push("イベント名");
+  const dt=parseIso(draft.date), dl=parseIso(draft.deadline);
+  if(!dt) miss.push("開催日");
+  if(!dl) miss.push("締切日");
+  const capN=Number(draft.cap);
+  if(!draft.capNone&&!(Number.isInteger(capN)&&capN>=1&&capN<=999)) miss.push("定員（1〜999の数字、または「人数制限なし」）");
+  if(miss.length){err.textContent="入力してください："+miss.join("・");return}
+  if(dl>dt){err.textContent="締切日は、開催日と同じ日か、それより前にしてください";return}
+  if((!editing||+dl!==+editing.deadline)&&dayDiff(dl,TODAY)<0){err.textContent="締切日が過ぎています";return}
+  if(editing&&!draft.capNone&&capN<going(editing).length){err.textContent="定員は、いまの参加人数（"+going(editing).length+"人）以上にしてください";return}
+  const link=clean(draft.link,300), lk=checkLink(link);if(!lk.ok){err.textContent=lk.msg;return}
+  const f={title:clean(draft.title,30),date:iso(dt),time:clean(draft.time,20),place:clean(draft.place,30),fee:clean(draft.fee,30)||"無料",bring:clean(draft.bring,40)||"なし",
+    cap:draft.capNone?0:capN,capNote:clean(draft.capNote,30),deadline:iso(dl),body:clean(draft.body,400,true),link:link,photo:draft.photo||"",emoji:clean(draft.emoji,4)||DEF_ILL[0],c1:draft.c1,c2:draft.c2};
+  const isAdmin=me.role==="admin";
+  err.textContent="";saving=true;
+  try{
+    if(editing){
+      const ch=[];
+      if(f.date!==iso(editing.date)||f.time!==editing.time) ch.push("日時");
+      if(f.place!==editing.place) ch.push("場所");
+      if(f.fee!==editing.fee) ch.push("参加費");
+      if(f.bring!==editing.bring) ch.push("持ち物");
+      const linkChanged=f.link!==""&&f.link!==editing.link, wasLive=isLive(editing);
+      // 参加者が直したとき：未公開のもの・リンクを変えたものは、もう一度管理者の確認へ
+      const again=!isAdmin&&(!wasLive||linkChanged);
+      const patch=Object.assign({},f);
+      if(wasLive&&ch.length) patch.changed=ch;
+      if(again){patch.status="確認待ち";patch.returnNote=""}
+      if(!await S.update("events",editing.id,patch)) return;
+      toast(again?"直しました。管理者の確認待ちになりました":"直しました"+(wasLive&&ch.length?"。参加予定の方の画面にお知らせが出ます":""));
+      calMonth=new Date(dt.getFullYear(),dt.getMonth(),1);calSel=null;
+      resetDraft();goBack();return;
+    }else{
+      const data=Object.assign(f,{host:me.name,posted:iso(TODAY),status:isAdmin?"公開":"確認待ち",canceled:false,cancelNote:"",returnNote:""});
+      if(!await S.set("events",S.newId("events"),data)) return;
+      toast(isAdmin?"告知しました":"受け付けました。管理者が確かめてから公開されます");
+      tab=2;slideIdx=0;
+    }
+    resetDraft();render();scrollTo(0,0);
+  }finally{saving=false}
+}
+/* ===== 画面の組み立て ===== */
+const TABS=[{n:1,ic:"📅",t:"今月"},{n:2,ic:"📰",t:"お知らせ"},{n:3,ic:"👥",t:"集計"},{n:4,ic:"✍️",t:"募集"}];
+function render(){
+  pendingRender=false;
+  TODAY=startOfDay(new Date());
+  const top=document.getElementById("topnav"), main=document.getElementById("main");
+  top.replaceChildren();
+  if(!S.ready){main.replaceChildren(el("p",{text:S.err?"データを読み込めませんでした。":"読み込み中…"}));syncHeader();return}
+  if(!mode||!me){main.replaceChildren(gate());syncHeader();return} // 選ぶまで先に進めない
+  saveTab();
+  const content=el("div",{});content.append(notices());
+  top.append(el("nav",{class:"toptabs","aria-label":"タブ"},...TABS.map(t=>el("button",{"aria-current":tab===t.n?"page":"false",onclick:()=>{tab=t.n;render()}},el("span",{class:"ic","aria-hidden":"true",text:t.ic}),t.t))));
+  content.append(tab===1?tab1():tab===2?tab2():tab===3?tab3():tab4());
+  main.replaceChildren(content);
+  syncHeader();
+}
+
+/* ===== 立場の選択（二段構え・選ぶまで先へ進めないガード）と、名前の自主登録 ===== */
+const who=document.getElementById("who"), modeSel=document.getElementById("mode");
+function namesFor(m){const ns=MEMBERS.map(x=>x.name);return m==="主催"&&S.owner?[ADMIN].concat(ns):ns}
+function saveMe(){try{localStorage.setItem("an_me",JSON.stringify({mode:mode,name:me?me.name:""}))}catch(e){}}
+function restoreMe(){
+  try{const v=JSON.parse(localStorage.getItem("an_me")||"null");
+    if(v&&(v.mode==="参加"||v.mode==="主催")){mode=v.mode;
+      const ns=(v.mode==="主催"&&S.owner?[ADMIN]:[]).concat(Object.values(S.raw.members).map(x=>clean(x&&x.name,20)));
+      if(typeof v.name==="string"&&v.name&&ns.includes(v.name)) me={name:v.name,role:v.name===ADMIN?"admin":"member"}}
+  }catch(e){}
+}
+function setMode(m){mode=m;if(me&&!(m&&namesFor(m).includes(me.name)))me=null;saveMe();render()}
+function setMe(name){if(name===ADMIN&&!S.owner)return;me={name:name,role:name===ADMIN?"admin":"member"};saveMe();toast("立場：「"+mode+"／"+name+"」で始めます");render();scrollTo(0,0)}
+function syncHeader(){
+  modeSel.value=mode||"";
+  who.replaceChildren(el("option",{value:"",text:mode?"名前を選ぶ":"先に立場を選ぶ"}));
+  who.disabled=!mode||!S.ready;
+  if(mode) namesFor(mode).forEach(n=>who.append(el("option",{value:n,text:n})));
+  who.value=me?me.name:"";
+}
+modeSel.addEventListener("change",()=>setMode(modeSel.value||null));
+who.addEventListener("change",()=>{if(who.value===""){me=null;saveMe();render()}else setMe(who.value)});
+document.getElementById("nameBtn").addEventListener("click",()=>{me=null;saveMe();render();scrollTo(0,0)});
+async function registerName(raw){
+  const r=normName(raw);
+  if(!r.ok){toast(r.msg);return}
+  const v=r.name;
+  if(v===ADMIN){toast("その名前は登録できません");return}
+  if(MEMBERS.some(m=>m.name===v)){toast("「"+v+"」は、すでに登録されています。他の方と被らないように登録して下さい（ご本人なら上の名前のボタンを押してください）");return}
+  if(await S.set("members",S.newId("members"),{name:v,t:Date.now()})) setMe(v);
+}
+function gate(){
+  const box=el("section",{},el("h2",{text:"はじめに選んでください"}));
+  box.append(el("div",{class:"card"},
+    el("h3",{text:"① 立場"}),
+    el("div",{class:"btns"},
+      ...["参加","主催"].map(m=>el("button",{class:"btn"+(mode===m?"":" sub"),style:"flex:1","aria-pressed":String(mode===m),onclick:()=>setMode(m)},m)))));
+  const c2=el("div",{class:"card",style:mode?"":"opacity:.45"},el("h3",{text:"② 名前"}));
+  if(!mode) c2.append(el("p",{class:"meta",text:"①で立場を選ぶと、名前が出ます。"}));
+  else{
+    const ns=namesFor(mode);
+    if(!MEMBERS.length) c2.append(el("p",{class:"meta",text:"まだ名前の登録がありません。下の欄で登録してください。"}));
+    const g=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"});
+    ns.forEach(n=>g.append(el("button",{class:"btn sub",style:"overflow-wrap:anywhere",onclick:()=>setMe(n)},n)));
+    const inp=el("input",{class:"t",maxlength:"20",placeholder:"お名前",autocomplete:"off","aria-label":"登録する名前"});
+    c2.append(g,
+      el("label",{class:"f"},"自分の名前を登録する",el("small",{text:"　他の方と被らないように登録して下さい"}),inp),
+      el("button",{class:"btn wide",style:"margin-top:6px",text:"登録して始める",onclick:()=>registerName(inp.value)}));
+    if(MEMBERS.length){
+      const rows=el("div",{});
+      MEMBERS.forEach(m=>rows.append(el("div",{class:"arow"},el("span",{class:"an",text:m.name}),
+        el("span",{class:"ab"},el("button",{class:"btn red",style:"min-height:44px;padding:4px 12px","aria-label":m.name+"の登録を消す",text:"消す",
+          onclick:()=>askSure("名前の登録を消しますか？",[m.name+"さん","これまでの参加の記録は残ります。同じ名前をもう一度登録すれば、続きから使えます。"],"消す",()=>S.del("members",m.id))})))));
+      c2.append(el("details",{style:"margin-top:12px"},el("summary",{style:"font-weight:700;min-height:44px",text:"名前の登録を消す"}),rows));
+    }
+  }
+  box.append(c2,el("p",{class:"meta",text:"立場と名前の両方を選ぶまで、イベントの画面は開きません。名前はだれでも登録・削除できます。"}));
+  return box;
+}
+
+/* ===== 文字の大きさ：5段階（最初は「小」） ===== */
+const FS=[{px:16,t:"小"},{px:18,t:"やや小"},{px:20,t:"標準"},{px:23,t:"大"},{px:26,t:"特大"}];
+const fsDown=document.getElementById("fsDown"), fsUp=document.getElementById("fsUp"), fsNow=document.getElementById("fsNow");
+function applyFs(save){
+  document.documentElement.style.setProperty("--fs",FS[fsLevel].px+"px");
+  fsNow.textContent=FS[fsLevel].t;
+  fsDown.disabled=fsLevel===0;fsUp.disabled=fsLevel===FS.length-1;
+  fsDown.style.opacity=fsDown.disabled?.4:1;fsUp.style.opacity=fsUp.disabled?.4:1;
+  if(save){try{localStorage.setItem("an_fs",String(fsLevel))}catch(e){}}
+}
+try{const v=parseInt(localStorage.getItem("an_fs"),10);if(v>=0&&v<FS.length)fsLevel=v}catch(e){}
+fsDown.addEventListener("click",()=>{if(fsLevel>0){fsLevel--;applyFs(true)}});
+fsUp.addEventListener("click",()=>{if(fsLevel<FS.length-1){fsLevel++;applyFs(true)}});
+applyFs(false);
+render();
+init();
+</script>
+</body>
+</html>
