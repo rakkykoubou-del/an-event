@@ -17,6 +17,7 @@
     members: [],
     memos: {},
     attendance: {},
+    events: [],
     slots: [
       { slot: 1, member_id: "ph-1", name: "（仮）管理者1" },
       { slot: 2, member_id: "ph-2", name: "（仮）管理者2" },
@@ -297,7 +298,69 @@
         e.status = 403;
         throw e;
       }
-      return { ok: true, event: { id: "draft-1", title: body.title, status: "draft" } };
+      const event = {
+        id: "ev-" + Date.now(),
+        title: body.title,
+        subtitle: body.subtitle || null,
+        instructor: body.instructor || null,
+        fee_yen: body.fee_yen == null || body.fee_yen === "" ? null : Number(body.fee_yen),
+        bring: body.bring || "",
+        body: body.body || "",
+        emoji: body.emoji || "🍵",
+        event_date: body.event_date || null,
+        event_time: body.event_time || null,
+        place: body.place || null,
+        status: "draft",
+        created_by: mockDb.user.id,
+        host_name: mockDb.user.name,
+        posted_at: null,
+        return_note: null,
+        is_new: false,
+        fee_label:
+          body.fee_yen == null || body.fee_yen === ""
+            ? ""
+            : Number(body.fee_yen) + "円",
+      };
+      mockDb.events.unshift(event);
+      return { ok: true, event };
+    }
+
+    if (path === "/api/events/update" && method === "POST") {
+      const ev = mockDb.events.find((e) => e.id === body.event_id);
+      if (!ev) {
+        const e = new Error("event_not_found");
+        e.status = 404;
+        throw e;
+      }
+      Object.assign(ev, {
+        title: body.title || ev.title,
+        subtitle: body.subtitle,
+        instructor: body.instructor,
+        fee_yen: body.fee_yen == null || body.fee_yen === "" ? null : Number(body.fee_yen),
+        bring: body.bring,
+        body: body.body,
+        emoji: body.emoji,
+        event_date: body.event_date,
+        event_time: body.event_time,
+        place: body.place,
+        fee_label:
+          body.fee_yen == null || body.fee_yen === ""
+            ? ""
+            : Number(body.fee_yen) + "円",
+      });
+      return { ok: true, event: ev };
+    }
+
+    if (path === "/api/events/submit" && method === "POST") {
+      const ev = mockDb.events.find((e) => e.id === body.event_id);
+      if (!ev) {
+        const e = new Error("event_not_found");
+        e.status = 404;
+        throw e;
+      }
+      ev.status = "pending";
+      ev.return_note = null;
+      return { ok: true, event: { id: ev.id, status: "pending" } };
     }
 
     if (path === "/api/events/approve" && method === "POST") {
@@ -306,11 +369,54 @@
         e.status = 403;
         throw e;
       }
-      return { ok: true, event: { id: body.event_id, status: "published" }, lineNotify: { stub: true } };
+      const ev = mockDb.events.find((e) => e.id === body.event_id);
+      if (!ev) {
+        const e = new Error("event_not_found");
+        e.status = 404;
+        throw e;
+      }
+      ev.status = "published";
+      ev.posted_at = new Date().toISOString();
+      ev.is_new = true;
+      const text = "NEWイベントが追加されました☆\n「" + ev.title + "」";
+      return {
+        ok: true,
+        event: { id: ev.id, status: "published", posted_at: ev.posted_at },
+        lineNotify: { stub: true, text, skippedBecauseStub: true },
+      };
     }
 
-    if (path === "/api/events") {
-      return { ok: true, events: [], role: mockDb.user ? mockDb.user.role : "viewer" };
+    if (path === "/api/events/return" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      const ev = mockDb.events.find((e) => e.id === body.event_id);
+      if (!ev) {
+        const e = new Error("event_not_found");
+        e.status = 404;
+        throw e;
+      }
+      ev.status = "returned";
+      ev.return_note = body.return_note || body.note || "内容を直してください";
+      return { ok: true, event: { id: ev.id, status: "returned", return_note: ev.return_note } };
+    }
+
+    if (path.indexOf("/api/events") === 0 && method === "GET") {
+      const q = path.includes("?") ? path.split("?")[1] : "";
+      const filter = new URLSearchParams(q).get("filter");
+      let list = mockDb.events.slice();
+      if (filter === "pending") list = list.filter((e) => e.status === "pending");
+      else if (filter === "mine" && mockDb.user)
+        list = list.filter((e) => e.created_by === mockDb.user.id);
+      else if (filter !== "all") list = list.filter((e) => e.status === "published");
+      return {
+        ok: true,
+        events: list,
+        role: mockDb.user ? mockDb.user.role : "viewer",
+        new_badge_days: 7,
+      };
     }
 
     if (path === "/api/members" && method === "GET") {
@@ -476,7 +582,6 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload || {}),
       }),
-    listEvents: () => request("/api/events"),
     listMembers: () => request("/api/members"),
     registerMember: (name) =>
       request("/api/members/register", {
@@ -505,8 +610,16 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ member_id, body }),
       }),
+    listEvents: (filter) =>
+      request("/api/events" + (filter ? "?filter=" + encodeURIComponent(filter) : "")),
     draftEvent: (payload) =>
       request("/api/events/draft", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      }),
+    updateEvent: (payload) =>
+      request("/api/events/update", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload || {}),
@@ -522,6 +635,12 @@
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ event_id }),
+      }),
+    returnEvent: (event_id, return_note) =>
+      request("/api/events/return", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event_id, return_note }),
       }),
     igConfig: () => request("/api/instagram/config"),
     igPreview: (payload) =>

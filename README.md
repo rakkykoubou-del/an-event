@@ -160,10 +160,11 @@ npx wrangler secret put IG_ACCESS_TOKEN
 
 | 済み | 後続 |
 |---|---|
-| モノレポ骨格・README・Pages 手順 | 告知 UI 差分・承認フロー |
-| D1 スキーマ＋ Instagram 拡張枠 | LINE Messaging 本番・IG Graph 本番 |
-| 簡易認証（パスフレーズ＋HMAC）・管理者3枠・制作代行無効化 | 自動削除 Cron 本体 |
-| メモ API／参加代行 API（権限付き）・UI | QR 印刷・移管実施 |
+| モノレポ骨格・README・Pages 手順 | LINE Messaging 本番接続 |
+| D1 スキーマ＋ Instagram 拡張枠 | IG Graph 自動投稿 |
+| 簡易認証・管理者3枠・制作代行無効化 | 自動削除 Cron 本体 |
+| 告知UI差分・承認／差し戻し・LINEスタブ＋ログ | QR 印刷・移管実施 |
+| メモ／参加代行 API（権限付き） | お知らせ期間ルール本実装 |
 
 ## 庵側で後から必要な手作業（この段階では不要なものが多い）
 

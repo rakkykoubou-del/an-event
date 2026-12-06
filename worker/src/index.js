@@ -93,6 +93,15 @@ async function setConfig(env, key, value) {
     .run();
 }
 
+/** 参加費表示（「円」付き。null は無料扱いしない＝未設定） */
+function formatFeeYen(feeYen) {
+  if (feeYen == null || feeYen === "") return "";
+  const n = Number(feeYen);
+  if (Number.isNaN(n)) return String(feeYen);
+  if (n === 0) return "0円";
+  return `${n}円`;
+}
+
 /** @param {Env} env @param {Request} request */
 async function currentUser(env, request) {
   const secret = sessionSecret(env);
@@ -540,37 +549,123 @@ async function handleApi(request, env) {
     return json({ ok: true, deleted: memberId });
   }
 
-  // 告知下書き（入力者可）／公開は管理者のみ（仮決め）
+  function eventFieldsFromBody(body, hostName) {
+    const title = String(body.title || "").trim();
+    const feeRaw = body.fee_yen;
+    let fee_yen = null;
+    if (feeRaw !== "" && feeRaw != null && !Number.isNaN(Number(feeRaw))) {
+      fee_yen = Number(feeRaw);
+    }
+    return {
+      title,
+      subtitle: body.subtitle != null ? String(body.subtitle).trim() || null : null,
+      instructor:
+        body.instructor != null ? String(body.instructor).trim() || null : null,
+      host_name: hostName || null,
+      fee_yen,
+      bring: body.bring != null ? String(body.bring) : null,
+      body: body.body != null ? String(body.body) : null,
+      emoji: body.emoji != null ? String(body.emoji).trim() || null : null,
+      event_date: body.event_date || null,
+      event_time: body.event_time || null,
+      deadline: body.deadline || null,
+      place: body.place != null ? String(body.place).trim() || null : null,
+      capacity:
+        body.capacity === "" || body.capacity == null
+          ? null
+          : Number(body.capacity),
+    };
+  }
+
+  // 告知下書き作成（入力者可）
   if (path === "/api/events/draft" && request.method === "POST") {
     if (!canEditEvents(user.role)) return forbid();
     const body = await readBody(request);
-    const title = String(body.title || "").trim();
-    if (!title) return json({ ok: false, error: "title_required" }, 400);
+    const f = eventFieldsFromBody(body, user.member.name);
+    if (!f.title) return json({ ok: false, error: "title_required" }, 400);
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     await env.DB.prepare(
-      `INSERT INTO events (id, title, instructor, host_name, fee_yen, bring, emoji, status, event_date, event_time, deadline, place, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO events (
+         id, title, subtitle, instructor, host_name, fee_yen, bring, body, emoji,
+         status, event_date, event_time, deadline, place, capacity, created_by, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         id,
-        title,
-        body.instructor || null,
-        user.member.name,
-        body.fee_yen == null ? null : Number(body.fee_yen),
-        body.bring || null,
-        body.emoji || null,
-        body.event_date || null,
-        body.event_time || null,
-        body.deadline || null,
-        body.place || null,
+        f.title,
+        f.subtitle,
+        f.instructor,
+        f.host_name,
+        f.fee_yen,
+        f.bring,
+        f.body,
+        f.emoji,
+        f.event_date,
+        f.event_time,
+        f.deadline,
+        f.place,
+        f.capacity,
         user.member.id,
         now,
         now
       )
       .run();
     await touchLastActive(env.DB, user.member.id);
-    return json({ ok: true, event: { id, title, status: "draft" } });
+    const event = await env.DB.prepare("SELECT * FROM events WHERE id = ?")
+      .bind(id)
+      .first();
+    return json({ ok: true, event });
+  }
+
+  // 下書き／差し戻しの更新
+  if (path === "/api/events/update" && request.method === "POST") {
+    if (!canEditEvents(user.role)) return forbid();
+    const body = await readBody(request);
+    const id = String(body.event_id || body.id || "");
+    const ev = await env.DB.prepare("SELECT * FROM events WHERE id = ?")
+      .bind(id)
+      .first();
+    if (!ev) return json({ ok: false, error: "event_not_found" }, 404);
+    const isOwner = ev.created_by === user.member.id;
+    if (!canManageMemos(user.role) && !isOwner) return forbid();
+    if (!canManageMemos(user.role) && !["draft", "returned"].includes(ev.status)) {
+      return json(
+        { ok: false, error: "not_editable", message: "公開中・承認待ちは入力者では直せません" },
+        400
+      );
+    }
+    const f = eventFieldsFromBody(body, ev.host_name || user.member.name);
+    if (!f.title) return json({ ok: false, error: "title_required" }, 400);
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `UPDATE events SET
+         title=?, subtitle=?, instructor=?, fee_yen=?, bring=?, body=?, emoji=?,
+         event_date=?, event_time=?, deadline=?, place=?, capacity=?, updated_at=?
+       WHERE id=?`
+    )
+      .bind(
+        f.title,
+        f.subtitle,
+        f.instructor,
+        f.fee_yen,
+        f.bring,
+        f.body,
+        f.emoji,
+        f.event_date,
+        f.event_time,
+        f.deadline,
+        f.place,
+        f.capacity,
+        now,
+        id
+      )
+      .run();
+    await touchLastActive(env.DB, user.member.id);
+    const event = await env.DB.prepare("SELECT * FROM events WHERE id = ?")
+      .bind(id)
+      .first();
+    return json({ ok: true, event });
   }
 
   if (path === "/api/events/submit" && request.method === "POST") {
@@ -581,10 +676,16 @@ async function handleApi(request, env) {
       .bind(id)
       .first();
     if (!ev) return json({ ok: false, error: "event_not_found" }, 404);
+    const isOwner = ev.created_by === user.member.id;
+    if (!canManageMemos(user.role) && !isOwner) return forbid();
+    if (!["draft", "returned"].includes(ev.status) && !canManageMemos(user.role)) {
+      return json({ ok: false, error: "bad_status" }, 400);
+    }
+    const now = new Date().toISOString();
     await env.DB.prepare(
-      "UPDATE events SET status = 'pending', updated_at = ? WHERE id = ?"
+      "UPDATE events SET status = 'pending', return_note = NULL, updated_at = ? WHERE id = ?"
     )
-      .bind(new Date().toISOString(), id)
+      .bind(now, id)
       .run();
     return json({ ok: true, event: { id, status: "pending" } });
   }
@@ -599,36 +700,126 @@ async function handleApi(request, env) {
       .bind(id)
       .first();
     if (!ev) return json({ ok: false, error: "event_not_found" }, 404);
+    if (ev.status !== "pending" && ev.status !== "draft") {
+      return json(
+        { ok: false, error: "bad_status", message: "承認待ち（または下書き）のみ公開できます" },
+        400
+      );
+    }
     const now = new Date().toISOString();
     await env.DB.prepare(
-      "UPDATE events SET status = 'published', posted_at = ?, updated_at = ? WHERE id = ?"
+      "UPDATE events SET status = 'published', posted_at = ?, return_note = NULL, updated_at = ? WHERE id = ?"
     )
       .bind(now, now, id)
       .run();
-    // LINE はスタブ（公式未作成想定）
+
     const lineCfg = await configMap(env, ["line_connected", "line_group_id"]);
+    const text = `NEWイベントが追加されました☆\n「${ev.title}」`;
     const notify = await sendLinePushStub(env, {
       to: lineCfg.line_group_id || "(unset)",
-      text: `NEWイベントが追加されました☆\n「${ev.title}」`,
+      text,
     });
+    const logId = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO line_notify_log (id, event_id, kind, to_target, text, stub, ok, detail, created_by, created_at)
+       VALUES (?, ?, 'approve_push', ?, ?, 1, ?, ?, ?, ?)`
+    )
+      .bind(
+        logId,
+        id,
+        lineCfg.line_group_id || "(unset)",
+        text,
+        notify.ok ? 1 : 0,
+        JSON.stringify(notify),
+        user.member.id,
+        now
+      )
+      .run();
+    console.log("[line-notify-stub]", JSON.stringify({ event_id: id, text, notify }));
+
     return json({
       ok: true,
       event: { id, status: "published", posted_at: now },
       lineNotify: {
         ...notify,
+        text,
+        logId,
         skippedBecauseStub: lineCfg.line_connected !== "1",
       },
     });
   }
 
-  // 公開イベント一覧（未ログイン可）
+  // 差し戻し
+  if (path === "/api/events/return" && request.method === "POST") {
+    if (!canManageMemos(user.role)) return forbid("差し戻しは管理者／制作代行のみ");
+    const body = await readBody(request);
+    const id = String(body.event_id || "");
+    const note = String(body.return_note || body.note || "").trim();
+    const ev = await env.DB.prepare("SELECT * FROM events WHERE id = ?")
+      .bind(id)
+      .first();
+    if (!ev) return json({ ok: false, error: "event_not_found" }, 404);
+    if (ev.status !== "pending") {
+      return json({ ok: false, error: "bad_status", message: "承認待ちのみ差し戻せます" }, 400);
+    }
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      "UPDATE events SET status = 'returned', return_note = ?, updated_at = ? WHERE id = ?"
+    )
+      .bind(note || "内容を直してください", now, id)
+      .run();
+    return json({
+      ok: true,
+      event: { id, status: "returned", return_note: note || "内容を直してください" },
+    });
+  }
+
+  if (path === "/api/line/notify-log" && request.method === "GET") {
+    if (!canManageMemos(user.role)) return forbid();
+    const rows = await env.DB.prepare(
+      "SELECT * FROM line_notify_log ORDER BY created_at DESC LIMIT 50"
+    ).all();
+    return json({ ok: true, logs: rows.results || [] });
+  }
+
+  // イベント一覧（閲覧は published。職員は自分の下書き等も）
   if (path === "/api/events" && request.method === "GET") {
-    const staff = isStaff(user.role);
-    const q = staff
-      ? "SELECT * FROM events ORDER BY event_date DESC LIMIT 100"
-      : "SELECT * FROM events WHERE status = 'published' ORDER BY event_date DESC LIMIT 100";
-    const rows = await env.DB.prepare(q).all().catch(() => ({ results: [] }));
-    return json({ ok: true, events: rows.results || [], role: user.role });
+    const filter = url.searchParams.get("filter"); // published|pending|mine|all
+    const cfg = await configMap(env, ["new_badge_days"]);
+    const newDays = Number(cfg.new_badge_days || 7);
+    let rows;
+    if (filter === "pending") {
+      if (!canManageMemos(user.role)) return forbid();
+      rows = await env.DB.prepare(
+        "SELECT * FROM events WHERE status = 'pending' ORDER BY updated_at DESC LIMIT 100"
+      ).all();
+    } else if (filter === "mine") {
+      if (!canEditEvents(user.role)) return forbid();
+      rows = await env.DB.prepare(
+        "SELECT * FROM events WHERE created_by = ? ORDER BY updated_at DESC LIMIT 100"
+      )
+        .bind(user.member.id)
+        .all();
+    } else if (filter === "all" && isStaff(user.role)) {
+      rows = await env.DB.prepare(
+        "SELECT * FROM events ORDER BY COALESCE(event_date, created_at) DESC LIMIT 100"
+      ).all();
+    } else {
+      rows = await env.DB.prepare(
+        "SELECT * FROM events WHERE status = 'published' ORDER BY posted_at DESC, event_date DESC LIMIT 100"
+      ).all();
+    }
+    const events = (rows.results || []).map((ev) => {
+      let isNew = false;
+      if (ev.status === "published" && ev.posted_at) {
+        const t = Date.parse(ev.posted_at);
+        if (!Number.isNaN(t)) {
+          isNew = Date.now() - t < newDays * 86400000;
+        }
+      }
+      return { ...ev, is_new: isNew, fee_label: formatFeeYen(ev.fee_yen) };
+    });
+    return json({ ok: true, events, role: user.role, new_badge_days: newDays });
   }
 
   // メンバー一覧（参加代行用）

@@ -161,6 +161,81 @@
     return d.getFullYear() + "年" + (d.getMonth() + 1) + "月";
   }
 
+  function feeLabel(ev) {
+    if (ev.fee_label) return ev.fee_label;
+    if (ev.fee_yen == null || ev.fee_yen === "") return "";
+    return Number(ev.fee_yen) + "円";
+  }
+
+  function eventCard(ev, opts) {
+    opts = opts || {};
+    const kids = [];
+    if (ev.is_new) {
+      kids.push(el("span", { class: "newtag", "aria-label": "新着", text: "NEW" }));
+    }
+    kids.push(
+      el("h3", {
+        class: "ev-title",
+        text: (ev.emoji ? ev.emoji + " " : "") + (ev.title || "（無題）"),
+      })
+    );
+    if (ev.instructor) {
+      kids.push(el("p", { class: "ev-instructor", text: "講師：" + ev.instructor }));
+    }
+    if (ev.subtitle) {
+      kids.push(el("p", { class: "ev-subtitle", text: ev.subtitle }));
+    }
+    if (ev.event_date) {
+      kids.push(
+        el("p", {
+          class: "ev-row meta",
+          text:
+            "📅 " +
+            ev.event_date +
+            (ev.event_time ? " " + ev.event_time : "") +
+            (ev.place ? " ／ " + ev.place : ""),
+        })
+      );
+    }
+    const fee = feeLabel(ev);
+    if (fee) kids.push(el("p", { class: "ev-row" }, el("b", { text: "参加費　" }), fee));
+    if (ev.bring) {
+      kids.push(
+        el("p", { class: "ev-row" }, el("b", { text: "持ち物　" })),
+        el("p", { class: "ev-bring", text: ev.bring })
+      );
+    }
+    if (ev.body) kids.push(el("p", { class: "ev-row", text: ev.body }));
+    if (ev.status && ev.status !== "published") {
+      kids.push(
+        el("span", {
+          class:
+            "badge " +
+            (ev.status === "pending"
+              ? "b-amber"
+              : ev.status === "returned"
+                ? "b-red"
+                : "b-gray"),
+          text:
+            ev.status === "pending"
+              ? "承認待ち"
+              : ev.status === "returned"
+                ? "差し戻し"
+                : ev.status,
+        })
+      );
+    }
+    if (ev.status === "returned" && ev.return_note) {
+      kids.push(el("div", { class: "warn", text: "管理者より：" + ev.return_note }));
+    }
+    if (opts.extra) kids.push(opts.extra);
+    return el(
+      "article",
+      { class: "ev-card" + (ev.is_new ? " is-new" : ""), "data-id": ev.id || "" },
+      ...kids
+    );
+  }
+
   function tabMonth() {
     const now = new Date();
     const y = now.getFullYear();
@@ -201,23 +276,55 @@
       );
     }
     root.append(cal);
-    root.append(
-      stubCard("公開イベント（ログイン不要）", [
-        "未ログインでも告知を閲覧できます。",
-        "参加の自己登録は主経路にしません。出席は管理者が代行します。",
-      ])
-    );
+    const list = el("div", { id: "monthEvents" });
+    root.append(list);
+    window.AnApi.listEvents()
+      .then((r) => {
+        const ym = y + "-" + String(m + 1).padStart(2, "0");
+        const items = (r.events || []).filter(
+          (ev) => ev.event_date && String(ev.event_date).indexOf(ym) === 0
+        );
+        list.replaceChildren();
+        if (!items.length) {
+          list.append(
+            el("p", {
+              class: "meta",
+              text: "今月の公開イベントはまだありません（ログイン不要で閲覧できます）。",
+            })
+          );
+          return;
+        }
+        items.forEach((ev) => list.append(eventCard(ev)));
+      })
+      .catch((err) => {
+        list.replaceChildren(el("p", { class: "err", text: err.message }));
+      });
     return root;
   }
 
   function tabNotice() {
     const root = el("section", {}, el("h2", { text: "最新のお知らせ" }));
+    const list = el("div");
     root.append(
-      stubCard("お知らせ（直近4週間）", [
-        "承認・公開された告知のみ表示（後続フェーズで接続）。",
-        "いまはスタブのため件数 0 です。",
-      ])
+      el("p", {
+        class: "meta",
+        text: "公開済み告知のみ。講師はタイトル直下、参加費は「円」、持ち物は改行可。NEWは見本より2pt大。",
+      }),
+      list
     );
+    window.AnApi.listEvents()
+      .then((r) => {
+        const items = r.events || [];
+        list.replaceChildren();
+        if (!items.length) {
+          list.append(el("p", { text: "お知らせはまだありません。" }));
+          return;
+        }
+        items.forEach((ev) => list.append(eventCard(ev)));
+      })
+      .catch((err) => {
+        list.replaceChildren(el("p", { class: "err", text: err.message }));
+      });
     return root;
   }
 
@@ -478,6 +585,261 @@
     return box;
   }
 
+  function field(label, input) {
+    return el("label", { class: "f", text: label }, input);
+  }
+
+  function announceForm(root) {
+    const editingId = { value: "" };
+    const titleIn = el("input", { class: "t", maxlength: "40", "aria-label": "タイトル" });
+    const subtitleIn = el("input", {
+      class: "t",
+      maxlength: "40",
+      placeholder: "補足のイベント名（任意）",
+      "aria-label": "補足名",
+    });
+    const instructorIn = el("input", {
+      class: "t",
+      maxlength: "30",
+      placeholder: "空なら非表示",
+      "aria-label": "講師名",
+    });
+    const feeIn = el("input", {
+      class: "t",
+      type: "number",
+      inputmode: "numeric",
+      placeholder: "例: 500（表示時に円が付く）",
+      "aria-label": "参加費",
+    });
+    const bringIn = el("textarea", {
+      class: "t bring",
+      placeholder: "改行可",
+      "aria-label": "持ち物",
+    });
+    const dateIn = el("input", { class: "t", type: "date", "aria-label": "開催日" });
+    const timeIn = el("input", { class: "t", placeholder: "14:00〜16:00", "aria-label": "時間" });
+    const placeIn = el("input", { class: "t", "aria-label": "場所" });
+    const bodyIn = el("textarea", { class: "t", "aria-label": "説明" });
+    const emojiIn = el("input", { class: "t", value: "🍵", maxlength: "4", "aria-label": "絵文字" });
+    const preview = el("div");
+
+    function payload() {
+      return {
+        event_id: editingId.value || undefined,
+        title: titleIn.value,
+        subtitle: subtitleIn.value,
+        instructor: instructorIn.value,
+        fee_yen: feeIn.value === "" ? null : Number(feeIn.value),
+        bring: bringIn.value,
+        body: bodyIn.value,
+        event_date: dateIn.value || null,
+        event_time: timeIn.value || null,
+        place: placeIn.value || null,
+        emoji: emojiIn.value || null,
+      };
+    }
+
+    function showPreview(ev) {
+      preview.replaceChildren(
+        el("p", { class: "meta", text: "プレビュー" }),
+        eventCard({
+          ...ev,
+          fee_label: feeLabel(ev),
+          is_new: false,
+          status: ev.status || "draft",
+        })
+      );
+    }
+
+    const mineBox = el("div");
+    async function refreshMine() {
+      try {
+        const r = await window.AnApi.listEvents("mine");
+        mineBox.replaceChildren(el("h3", { text: "自分の下書き・差し戻し" }));
+        const items = (r.events || []).filter((e) =>
+          ["draft", "returned", "pending"].includes(e.status)
+        );
+        if (!items.length) {
+          mineBox.append(el("p", { class: "meta", text: "まだありません。" }));
+          return;
+        }
+        items.forEach((ev) => {
+          const actions = el("div", { class: "btns" });
+          if (ev.status === "draft" || ev.status === "returned") {
+            actions.append(
+              el("button", {
+                class: "btn sub grow",
+                text: "読み込む",
+                onclick: () => {
+                  editingId.value = ev.id;
+                  titleIn.value = ev.title || "";
+                  subtitleIn.value = ev.subtitle || "";
+                  instructorIn.value = ev.instructor || "";
+                  feeIn.value = ev.fee_yen == null ? "" : String(ev.fee_yen);
+                  bringIn.value = ev.bring || "";
+                  bodyIn.value = ev.body || "";
+                  dateIn.value = ev.event_date || "";
+                  timeIn.value = ev.event_time || "";
+                  placeIn.value = ev.place || "";
+                  emojiIn.value = ev.emoji || "🍵";
+                  showPreview(ev);
+                  toast("編集用に読み込みました");
+                },
+              }),
+              el("button", {
+                class: "btn grow",
+                text: "承認待ちへ送る",
+                onclick: async () => {
+                  await window.AnApi.submitEvent(ev.id);
+                  toast("承認待ちにしました");
+                  refreshMine();
+                  refreshQueue();
+                },
+              })
+            );
+          } else {
+            actions.append(el("span", { class: "badge b-amber", text: "承認待ち" }));
+          }
+          mineBox.append(eventCard(ev, { extra: actions }));
+        });
+      } catch (err) {
+        mineBox.replaceChildren(el("p", { class: "err", text: err.message }));
+      }
+    }
+
+    const queueBox = el("div");
+    async function refreshQueue() {
+      if (!session.capabilities.memos) {
+        queueBox.replaceChildren();
+        return;
+      }
+      try {
+        const r = await window.AnApi.listEvents("pending");
+        queueBox.replaceChildren(
+          el("h3", { text: "承認キュー（管理者）" }),
+          el("p", {
+            class: "meta",
+            text: "承認で公開＋グループLINEへ1通（いまはスタブ送信＋ログ）。",
+          })
+        );
+        const items = r.events || [];
+        if (!items.length) {
+          queueBox.append(el("p", { class: "meta", text: "承認待ちはありません。" }));
+          return;
+        }
+        items.forEach((ev) => {
+          const noteIn = el("input", {
+            class: "t",
+            placeholder: "差し戻し理由",
+            "aria-label": "差し戻し理由",
+          });
+          const actions = el(
+            "div",
+            { class: "btns" },
+            el("button", {
+              class: "btn green grow",
+              text: "承認して公開",
+              onclick: async () => {
+                const res = await window.AnApi.approveEvent(ev.id);
+                toast(
+                  "公開しました。LINE: " +
+                    ((res.lineNotify && res.lineNotify.text) || "スタブ")
+                );
+                refreshQueue();
+                refreshMine();
+              },
+            }),
+            el("button", {
+              class: "btn red grow",
+              text: "差し戻す",
+              onclick: async () => {
+                await window.AnApi.returnEvent(ev.id, noteIn.value);
+                toast("差し戻しました");
+                refreshQueue();
+                refreshMine();
+              },
+            })
+          );
+          queueBox.append(
+            el("div", { class: "queue-item" }, eventCard(ev), noteIn, actions)
+          );
+        });
+      } catch (err) {
+        queueBox.replaceChildren(el("p", { class: "err", text: err.message }));
+      }
+    }
+
+    root.append(
+      el("div", { class: "card" },
+        el("h3", { text: "告知の作成・修正" }),
+        el("p", {
+          class: "meta",
+          text: "講師はタイトル直下（空なら非表示）。参加費は数値のみ入力→表示時に「円」。持ち物は改行可。",
+        }),
+        field("タイトル", titleIn),
+        field("補足のイベント名", subtitleIn),
+        field("講師名", instructorIn),
+        field("参加費（円の数字）", feeIn),
+        field("持ち物", bringIn),
+        field("開催日", dateIn),
+        field("時間", timeIn),
+        field("場所", placeIn),
+        field("説明", bodyIn),
+        field("絵文字", emojiIn),
+        el("div", { class: "btns" },
+          el("button", {
+            class: "btn grow",
+            text: editingId.value ? "更新して下書き保存" : "下書き保存",
+            onclick: async () => {
+              try {
+                const p = payload();
+                let r;
+                if (editingId.value) {
+                  r = await window.AnApi.updateEvent(p);
+                } else {
+                  r = await window.AnApi.draftEvent(p);
+                  editingId.value = r.event.id;
+                }
+                showPreview(r.event);
+                toast("保存しました（" + r.event.status + "）");
+                refreshMine();
+              } catch (err) {
+                toast(err.message || "保存失敗");
+              }
+            },
+          }),
+          el("button", {
+            class: "btn sub grow",
+            text: "承認待ちへ送る",
+            onclick: async () => {
+              try {
+                let id = editingId.value;
+                if (!id) {
+                  const r = await window.AnApi.draftEvent(payload());
+                  id = r.event.id;
+                  editingId.value = id;
+                } else {
+                  await window.AnApi.updateEvent(payload());
+                }
+                await window.AnApi.submitEvent(id);
+                toast("承認待ちに送りました");
+                refreshMine();
+                refreshQueue();
+              } catch (err) {
+                toast(err.message || "送信失敗");
+              }
+            },
+          })
+        ),
+        preview
+      ),
+      mineBox,
+      queueBox
+    );
+    refreshMine();
+    refreshQueue();
+  }
+
   function tabRecruit() {
     const root = el("section", {}, el("h2", { text: "募集の画面" }));
     if (!session.capabilities.editEvents) {
@@ -488,56 +850,7 @@
         ])
       );
     } else {
-      const titleIn = el("input", {
-        class: "t",
-        placeholder: "イベント名",
-        "aria-label": "イベント名",
-      });
-      const draftId = el("input", {
-        class: "t",
-        placeholder: "承認するイベントID（管理者）",
-        "aria-label": "イベントID",
-      });
-      root.append(
-        el("div", { class: "card" },
-          el("h3", { text: "告知下書き（入力者可）" }),
-          el("p", {
-            class: "meta",
-            text: "仮決め: 入力者=下書き／編集。公開承認・メモ・加入削除は管理者（＋制作代行）。",
-          }),
-          el("label", { class: "f", text: "タイトル" }, titleIn),
-          el("button", {
-            class: "btn wide",
-            text: "下書き保存",
-            onclick: async () => {
-              try {
-                const r = await window.AnApi.draftEvent({ title: titleIn.value });
-                draftId.value = r.event.id;
-                toast("下書きを作成: " + r.event.id);
-              } catch (err) {
-                toast(err.message || "失敗");
-              }
-            },
-          }),
-          session.capabilities.memos
-            ? el("button", {
-                class: "btn green wide",
-                text: "管理者: このIDを公開承認（LINEはスタブ）",
-                onclick: async () => {
-                  try {
-                    await window.AnApi.approveEvent(draftId.value);
-                    toast("公開しました（LINE通知はスタブ）");
-                  } catch (err) {
-                    toast(err.message || "承認失敗");
-                  }
-                },
-              })
-            : el("p", {
-                class: "meta",
-                text: "公開承認ボタンは管理者ログイン時のみ表示されます。",
-              })
-        )
-      );
+      announceForm(root);
     }
     const memos = memosPanel();
     if (memos) root.append(memos);
