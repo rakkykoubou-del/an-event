@@ -121,6 +121,12 @@ textarea.t.bring{min-height:110px;resize:vertical}
 }
 .memo-history{margin:10px 0;padding:8px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
 .memo-history h4,.card h4{margin:10px 0 6px;font-size:1rem}
+.notice-banner{
+  border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:700;font-size:.92rem;
+}
+.notice-banner.amber{background:var(--amber-weak);border:2px solid var(--amber);color:var(--amber)}
+.notice-banner.ai{background:var(--ai-weak);border:2px solid var(--ai);color:var(--ai)}
+.staff-reminders{border-color:var(--amber)}
 .bottombar a.bb-link{
   display:inline-flex;align-items:center;justify-content:center;
   min-height:48px;border-radius:12px;border:2px solid var(--ai);

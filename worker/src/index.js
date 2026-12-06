@@ -93,6 +93,82 @@ async function setConfig(env, key, value) {
     .run();
 }
 
+/** Asia/Tokyo の今日 YYYY-MM-DD */
+function tokyoTodayYmd() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+/**
+ * 開催日が入力可能か（開催日の 1年3か月＝15か月前から）
+ * @param {string|null|undefined} eventDate
+ * @param {number} inputMonthsBefore
+ */
+function canInputEventDate(eventDate, inputMonthsBefore = 15) {
+  if (!eventDate) return { ok: true };
+  const ymd = String(eventDate).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+    return { ok: false, error: "bad_event_date", message: "開催日の形式が不正です" };
+  }
+  // SQLite 相当: date(event_date) <= date(today, '+N months')
+  const today = tokyoTodayYmd();
+  const limit = addMonthsYmd(today, Number(inputMonthsBefore) || 15);
+  if (ymd > limit) {
+    return {
+      ok: false,
+      error: "too_early_to_input",
+      message:
+        "開催日の " +
+        (inputMonthsBefore || 15) +
+        " か月前から入力できます（いま入力できるのは " +
+        limit +
+        " まで）。",
+      input_until: limit,
+    };
+  }
+  return { ok: true };
+}
+
+/** YYYY-MM-DD に月を加算（カレンダー日。月末は丸め） */
+function addMonthsYmd(ymd, months) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const base = new Date(Date.UTC(y, m - 1, 1));
+  base.setUTCMonth(base.getUTCMonth() + months);
+  const last = new Date(
+    Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0)
+  ).getUTCDate();
+  const day = Math.min(d, last);
+  const yy = base.getUTCFullYear();
+  const mm = String(base.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+async function noticeRuleConfig(env) {
+  const cfg = await configMap(env, [
+    "notice_weeks",
+    "display_months_before",
+    "input_months_before",
+    "new_badge_days",
+    "reminder_lookback_days",
+    "app_public_base_url",
+    "app_name",
+  ]);
+  return {
+    noticeWeeks: Number(cfg.notice_weeks || 4),
+    displayMonthsBefore: Number(cfg.display_months_before || 3),
+    inputMonthsBefore: Number(cfg.input_months_before || 15),
+    newBadgeDays: Number(cfg.new_badge_days || 7),
+    reminderLookbackDays: Number(cfg.reminder_lookback_days || 14),
+    publicBaseUrl: String(cfg.app_public_base_url || "").replace(/\/+$/, ""),
+    appName: cfg.app_name || "そしじ庵 イベント",
+  };
+}
+
 /** 参加費表示（「円」付き。null は無料扱いしない＝未設定） */
 function formatFeeYen(feeYen) {
   if (feeYen == null || feeYen === "") return "";
@@ -521,6 +597,11 @@ async function handleApi(request, env) {
       "purge_inactive_months",
       "purge_batch_size",
       "join_notice_years_label",
+      "notice_weeks",
+      "display_months_before",
+      "input_months_before",
+      "new_badge_days",
+      "app_public_base_url",
     ]);
     return json({
       ok: true,
@@ -558,6 +639,13 @@ async function handleApi(request, env) {
           yearsLabel: cfg.join_notice_years_label || "1年以上",
           selfNameEntry: true,
           attendanceIsProxyOnly: true,
+        },
+        noticeRules: {
+          noticeWeeks: Number(cfg.notice_weeks || 4),
+          displayMonthsBefore: Number(cfg.display_months_before || 3),
+          inputMonthsBefore: Number(cfg.input_months_before || 15),
+          newBadgeDays: Number(cfg.new_badge_days || 7),
+          publicBaseUrl: cfg.app_public_base_url || "",
         },
         instagram: {
           mode: cfg.ig_mode || "semi",
@@ -671,12 +759,15 @@ async function handleApi(request, env) {
     };
   }
 
-  // 告知下書き作成（入力者可）
+  // 告知下書き作成（入力者可）— 開催日は1年3か月前から入力可
   if (path === "/api/events/draft" && request.method === "POST") {
     if (!canEditEvents(user.role)) return forbid();
     const body = await readBody(request);
     const f = eventFieldsFromBody(body, user.member.name);
     if (!f.title) return json({ ok: false, error: "title_required" }, 400);
+    const rules = await noticeRuleConfig(env);
+    const dateOk = canInputEventDate(f.event_date, rules.inputMonthsBefore);
+    if (!dateOk.ok) return json(dateOk, 400);
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     await env.DB.prepare(
@@ -709,7 +800,10 @@ async function handleApi(request, env) {
     const event = await env.DB.prepare("SELECT * FROM events WHERE id = ?")
       .bind(id)
       .first();
-    return json({ ok: true, event });
+    return json({ ok: true, event, rules: {
+      inputMonthsBefore: rules.inputMonthsBefore,
+      displayMonthsBefore: rules.displayMonthsBefore,
+    } });
   }
 
   // 下書き／差し戻しの更新
@@ -731,6 +825,9 @@ async function handleApi(request, env) {
     }
     const f = eventFieldsFromBody(body, ev.host_name || user.member.name);
     if (!f.title) return json({ ok: false, error: "title_required" }, 400);
+    const rules = await noticeRuleConfig(env);
+    const dateOk = canInputEventDate(f.event_date, rules.inputMonthsBefore);
+    if (!dateOk.ok) return json(dateOk, 400);
     const now = new Date().toISOString();
     await env.DB.prepare(
       `UPDATE events SET
@@ -775,6 +872,9 @@ async function handleApi(request, env) {
     if (!["draft", "returned"].includes(ev.status) && !canManageMemos(user.role)) {
       return json({ ok: false, error: "bad_status" }, 400);
     }
+    const rules = await noticeRuleConfig(env);
+    const dateOk = canInputEventDate(ev.event_date, rules.inputMonthsBefore);
+    if (!dateOk.ok) return json(dateOk, 400);
     const now = new Date().toISOString();
     await env.DB.prepare(
       "UPDATE events SET status = 'pending', return_note = NULL, updated_at = ? WHERE id = ?"
@@ -876,11 +976,15 @@ async function handleApi(request, env) {
     return json({ ok: true, logs: rows.results || [] });
   }
 
-  // イベント一覧（閲覧は published。職員は自分の下書き等も）
+  // イベント一覧
+  // filter: notice|published|pending|mine|all
+  // 一般: 公開＋開催日の3か月前から表示。お知らせは公開日直近 N 週間
   if (path === "/api/events" && request.method === "GET") {
-    const filter = url.searchParams.get("filter"); // published|pending|mine|all
-    const cfg = await configMap(env, ["new_badge_days"]);
-    const newDays = Number(cfg.new_badge_days || 7);
+    const filter = url.searchParams.get("filter"); // notice|published|pending|mine|all
+    const rules = await noticeRuleConfig(env);
+    const newDays = rules.newBadgeDays;
+    const displayMonths = rules.displayMonthsBefore;
+    const noticeWeeks = rules.noticeWeeks;
     let rows;
     if (filter === "pending") {
       if (!canManageMemos(user.role)) return forbid();
@@ -898,11 +1002,41 @@ async function handleApi(request, env) {
       rows = await env.DB.prepare(
         "SELECT * FROM events ORDER BY COALESCE(event_date, created_at) DESC LIMIT 100"
       ).all();
-    } else {
+    } else if (filter === "notice") {
+      // お知らせ: 公開日基準で直近 notice_weeks 週間＋表示期間内
+      // SQLite は weeks 修飾子非対応のため days に換算
+      const noticeDays = Math.max(1, Math.round(noticeWeeks * 7));
       rows = await env.DB.prepare(
-        "SELECT * FROM events WHERE status = 'published' ORDER BY posted_at DESC, event_date DESC LIMIT 100"
-      ).all();
+        `SELECT * FROM events
+         WHERE status = 'published'
+           AND posted_at IS NOT NULL
+           AND datetime(posted_at) >= datetime('now', ?)
+           AND (
+             event_date IS NULL
+             OR date(event_date, ?) <= date('now')
+           )
+         ORDER BY posted_at DESC, event_date DESC
+         LIMIT 100`
+      )
+        .bind(`-${noticeDays} days`, `-${displayMonths} months`)
+        .all();
+    } else {
+      // 既定＝公開一覧（今月カレンダー等）: 開催日の displayMonths 前から
+      rows = await env.DB.prepare(
+        `SELECT * FROM events
+         WHERE status = 'published'
+           AND (
+             event_date IS NULL
+             OR date(event_date, ?) <= date('now')
+           )
+         ORDER BY COALESCE(event_date, posted_at) ASC, posted_at DESC
+         LIMIT 100`
+      )
+        .bind(`-${displayMonths} months`)
+        .all();
     }
+    const today = tokyoTodayYmd();
+    const displayLimit = addMonthsYmd(today, displayMonths);
     const events = (rows.results || []).map((ev) => {
       let isNew = false;
       if (ev.status === "published" && ev.posted_at) {
@@ -911,9 +1045,124 @@ async function handleApi(request, env) {
           isNew = Date.now() - t < newDays * 86400000;
         }
       }
-      return { ...ev, is_new: isNew, fee_label: formatFeeYen(ev.fee_yen) };
+      // 開催日が displayLimit 以下なら表示期間内（開催日の N か月前〜）
+      const displayOpen =
+        !ev.event_date || String(ev.event_date).slice(0, 10) <= displayLimit;
+      return {
+        ...ev,
+        is_new: isNew,
+        fee_label: formatFeeYen(ev.fee_yen),
+        display_open: displayOpen,
+      };
     });
-    return json({ ok: true, events, role: user.role, new_badge_days: newDays });
+    return json({
+      ok: true,
+      events,
+      role: user.role,
+      new_badge_days: newDays,
+      rules: {
+        noticeWeeks,
+        displayMonthsBefore: displayMonths,
+        inputMonthsBefore: rules.inputMonthsBefore,
+        today,
+      },
+    });
+  }
+
+  // 入力者／管理者向け: 表示開始（3か月前）到達リマインド（アプリ内）
+  if (path === "/api/reminders" && request.method === "GET") {
+    if (!canEditEvents(user.role) && !canManageMemos(user.role)) {
+      return forbid();
+    }
+    const rules = await noticeRuleConfig(env);
+    const lookback = rules.reminderLookbackDays;
+    const displayMonths = rules.displayMonthsBefore;
+    // 表示開始日 = event_date - displayMonths が直近 lookback 日以内、またはこれから7日以内
+    const rows = await env.DB.prepare(
+      `SELECT id, title, event_date, event_time, status, posted_at, host_name,
+              date(event_date, ?) AS display_start
+       FROM events
+       WHERE status IN ('published', 'pending', 'draft')
+         AND event_date IS NOT NULL
+         AND (
+           (date(event_date, ?) <= date('now')
+            AND date(event_date, ?) >= date('now', ?))
+           OR
+           (date(event_date, ?) > date('now')
+            AND date(event_date, ?) <= date('now', '+7 days'))
+         )
+       ORDER BY display_start ASC
+       LIMIT 50`
+    )
+      .bind(
+        `-${displayMonths} months`,
+        `-${displayMonths} months`,
+        `-${displayMonths} months`,
+        `-${lookback} days`,
+        `-${displayMonths} months`,
+        `-${displayMonths} months`
+      )
+      .all();
+    const items = (rows.results || []).map((r) => {
+      const start = r.display_start;
+      const today = tokyoTodayYmd();
+      let kind = "display_soon";
+      let message = `「${r.title}」の一般表示・申込開始（開催 ${displayMonths} か月前）が近づいています（開始目安: ${start}）。`;
+      if (start && start <= today) {
+        kind = "display_opened";
+        message = `「${r.title}」が一般表示・申込開始になりました（開催日 ${r.event_date}／開始目安 ${start}）。`;
+      }
+      return {
+        event_id: r.id,
+        title: r.title,
+        event_date: r.event_date,
+        status: r.status,
+        display_start: start,
+        kind,
+        message,
+      };
+    });
+    return json({
+      ok: true,
+      reminders: items,
+      rules: {
+        displayMonthsBefore: displayMonths,
+        reminderLookbackDays: lookback,
+        today: tokyoTodayYmd(),
+      },
+    });
+  }
+
+  // QR印刷用の公開URL（秘密なし）
+  if (path === "/api/qr/config" && request.method === "GET") {
+    const rules = await noticeRuleConfig(env);
+    let base = rules.publicBaseUrl;
+    if (!base) {
+      // 開発時フォールバック: フロントが自分の origin を使う前提
+      base = "";
+    }
+    return json({
+      ok: true,
+      appName: rules.appName,
+      publicBaseUrl: base,
+      targets: [
+        {
+          id: "home",
+          label: "一覧／トップ",
+          path: "/index.html",
+          url: base ? base + "/index.html" : "",
+          steps: "カメラで読み取り → Safari／ブラウザで開く → イベント一覧",
+        },
+        {
+          id: "join",
+          label: "受付・初加入",
+          path: "/join.html",
+          url: base ? base + "/join.html" : "",
+          steps: "カメラで読み取り → Safari／ブラウザで開く → お名前を入力",
+        },
+      ],
+      note: "本番URLは config.app_public_base_url に設定。未設定時は印刷ページが現在のオリジンを使います。",
+    });
   }
 
   // メンバー一覧（参加代行用）

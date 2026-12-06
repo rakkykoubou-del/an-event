@@ -275,7 +275,14 @@
         })
       );
     }
-    root.append(cal);
+    root.append(
+      el("p", {
+        class: "meta",
+        text: "一般表示は開催日の3か月前から（サーバ側で期間外を除外）。",
+      })
+    );
+    const rem = staffRemindersBox();
+    if (rem) root.append(rem);
     const list = el("div", { id: "monthEvents" });
     root.append(list);
     window.AnApi.listEvents()
@@ -302,20 +309,70 @@
     return root;
   }
 
+  function staffRemindersBox() {
+    if (!session.capabilities.editEvents && !session.capabilities.memos) {
+      return null;
+    }
+    const box = el("div", { class: "card staff-reminders" });
+    box.append(el("h3", { text: "表示開始リマインド（職員）" }));
+    box.append(
+      el("p", {
+        class: "meta",
+        text: "開催の3か月前から一般表示・申込開始。到達前後をアプリ内だけで知らせます（LINE追加なし）。",
+      })
+    );
+    const list = el("div");
+    box.append(list);
+    window.AnApi.listReminders()
+      .then((r) => {
+        const items = r.reminders || [];
+        list.replaceChildren();
+        if (!items.length) {
+          list.append(el("p", { class: "meta", text: "いま該当するリマインドはありません。" }));
+          return;
+        }
+        items.forEach((item) => {
+          list.append(
+            el(
+              "div",
+              {
+                class:
+                  "notice-banner " +
+                  (item.kind === "display_opened" ? "amber" : "ai"),
+              },
+              el("span", { text: item.message })
+            )
+          );
+        });
+      })
+      .catch((err) => {
+        list.replaceChildren(el("p", { class: "err", text: err.message }));
+      });
+    return box;
+  }
+
   function tabNotice() {
     const root = el("section", {}, el("h2", { text: "最新のお知らせ" }));
+    const rem = staffRemindersBox();
+    if (rem) root.append(rem);
     const list = el("div");
     root.append(
       el("p", {
         class: "meta",
-        text: "公開済み告知のみ。講師はタイトル直下、参加費は「円」、持ち物は改行可。NEWは見本より2pt大。",
+        text: "公開から直近4週間分。一般表示は開催の3か月前から。講師はタイトル直下、参加費は「円」、NEWは見本より2pt大。",
       }),
       list
     );
-    window.AnApi.listEvents()
+    window.AnApi.listEvents("notice")
       .then((r) => {
         const items = r.events || [];
-        list.replaceChildren();
+        const weeks = (r.rules && r.rules.noticeWeeks) || 4;
+        list.replaceChildren(
+          el("p", {
+            class: "meta",
+            text: "表示ルール: 公開日より " + weeks + " 週間以内の告知。",
+          })
+        );
         if (!items.length) {
           list.append(el("p", { text: "お知らせはまだありません。" }));
           return;
@@ -745,6 +802,36 @@
     const bodyIn = el("textarea", { class: "t", "aria-label": "説明" });
     const emojiIn = el("input", { class: "t", value: "🍵", maxlength: "4", "aria-label": "絵文字" });
     const preview = el("div");
+    const ruleHint = el("p", {
+      class: "meta",
+      text: "入力は開催の1年3か月前から。一般表示・申込は開催の3か月前から（サーバでも検査）。",
+    });
+    window.AnApi.policy()
+      .then((p) => {
+        const nr = (p.policy && p.policy.noticeRules) || {};
+        if (nr.inputMonthsBefore) {
+          const d = new Date();
+          d.setMonth(d.getMonth() + Number(nr.inputMonthsBefore));
+          const max =
+            d.getFullYear() +
+            "-" +
+            String(d.getMonth() + 1).padStart(2, "0") +
+            "-" +
+            String(d.getDate()).padStart(2, "0");
+          dateIn.setAttribute("max", max);
+          ruleHint.textContent =
+            "入力は開催の " +
+            nr.inputMonthsBefore +
+            " か月前から（開催日は " +
+            max +
+            " まで）。一般表示は " +
+            (nr.displayMonthsBefore || 3) +
+            " か月前から。お知らせ一覧は公開後 " +
+            (nr.noticeWeeks || 4) +
+            " 週間。";
+        }
+      })
+      .catch(() => {});
 
     function payload() {
       return {
@@ -899,6 +986,7 @@
           class: "meta",
           text: "講師はタイトル直下（空なら非表示）。参加費は数値のみ入力→表示時に「円」。持ち物は改行可。",
         }),
+        ruleHint,
         field("タイトル", titleIn),
         field("補足のイベント名", subtitleIn),
         field("講師名", instructorIn),
@@ -1001,7 +1089,16 @@
           "初加入（名前自己入力）は ",
           el("a", { href: "join.html", text: "join.html" }),
           " へ。参加／キャンセルは管理者が代行します。"
-        )
+        ),
+        session.capabilities.memos || session.capabilities.editEvents
+          ? el(
+              "p",
+              { class: "note" },
+              "受付／一覧の QR 印刷は ",
+              el("a", { href: "qr.html", text: "qr.html" }),
+              " へ。"
+            )
+          : null
       )
     );
     const purge = purgePanel();

@@ -257,6 +257,13 @@
             selfNameEntry: true,
             attendanceIsProxyOnly: true,
           },
+          noticeRules: {
+            noticeWeeks: 4,
+            displayMonthsBefore: 3,
+            inputMonthsBefore: 15,
+            newBadgeDays: 7,
+            publicBaseUrl: "",
+          },
           instagram: {
             mode: "semi",
             apiPostEnabled: false,
@@ -495,15 +502,83 @@
       const q = path.includes("?") ? path.split("?")[1] : "";
       const filter = new URLSearchParams(q).get("filter");
       let list = mockDb.events.slice();
+      const todayYmd = new Date().toISOString().slice(0, 10);
+      function addMonths(ymd, months) {
+        const d = new Date(ymd + "T00:00:00Z");
+        d.setUTCMonth(d.getUTCMonth() + months);
+        return d.toISOString().slice(0, 10);
+      }
+      const displayLimit = addMonths(todayYmd, 3);
+      const noticeCutoff = Date.now() - 4 * 7 * 86400000;
       if (filter === "pending") list = list.filter((e) => e.status === "pending");
       else if (filter === "mine" && mockDb.user)
         list = list.filter((e) => e.created_by === mockDb.user.id);
-      else if (filter !== "all") list = list.filter((e) => e.status === "published");
+      else if (filter === "all") {
+        /* staff dump */
+      } else if (filter === "notice") {
+        list = list.filter(
+          (e) =>
+            e.status === "published" &&
+            e.posted_at &&
+            Date.parse(e.posted_at) >= noticeCutoff &&
+            (!e.event_date || e.event_date <= displayLimit)
+        );
+      } else {
+        list = list.filter(
+          (e) =>
+            e.status === "published" &&
+            (!e.event_date || e.event_date <= displayLimit)
+        );
+      }
       return {
         ok: true,
         events: list,
         role: mockDb.user ? mockDb.user.role : "viewer",
         new_badge_days: 7,
+        rules: {
+          noticeWeeks: 4,
+          displayMonthsBefore: 3,
+          inputMonthsBefore: 15,
+          today: todayYmd,
+        },
+      };
+    }
+
+    if (path === "/api/reminders" && method === "GET") {
+      if (!mockDb.user || !caps(mockDb.user.role).editEvents) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      return {
+        ok: true,
+        reminders: [],
+        rules: { displayMonthsBefore: 3, today: new Date().toISOString().slice(0, 10) },
+      };
+    }
+
+    if (path === "/api/qr/config" && method === "GET") {
+      return {
+        ok: true,
+        appName: "そしじ庵 イベント",
+        publicBaseUrl: "",
+        targets: [
+          {
+            id: "home",
+            label: "一覧／トップ",
+            path: "/index.html",
+            url: "",
+            steps: "カメラで読み取り → Safari／ブラウザで開く → イベント一覧",
+          },
+          {
+            id: "join",
+            label: "受付・初加入",
+            path: "/join.html",
+            url: "",
+            steps: "カメラで読み取り → Safari／ブラウザで開く → お名前を入力",
+          },
+        ],
+        note: "モック。印刷ページが現在のオリジンを使います。",
       };
     }
 
@@ -756,6 +831,8 @@
       }),
     listEvents: (filter) =>
       request("/api/events" + (filter ? "?filter=" + encodeURIComponent(filter) : "")),
+    listReminders: () => request("/api/reminders"),
+    qrConfig: () => request("/api/qr/config"),
     draftEvent: (payload) =>
       request("/api/events/draft", {
         method: "POST",

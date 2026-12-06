@@ -24,9 +24,10 @@ iPhone向けのイベント告知・参加確認 Web アプリです。
 web/                 # GitHub Pages にデプロイする静的フロント
   index.html
   join.html          # 初加入（名前自己入力）
-  css/app.css
-  js/api.js          # API クライアント（未設定時はモック）
-  js/app.js / join.js
+  qr.html            # 受付／一覧 QR 印刷
+  css/app.css / qr-print.css
+  js/api.js / app.js / join.js / qr.js
+  js/vendor/qrcode.js
 worker/
   wrangler.toml
   src/index.js       # API + Cron 削除
@@ -51,8 +52,10 @@ python3 -m http.server 8788 --bind 127.0.0.1
 - タブ「今月 / お知らせ / 集計 / 募集 / 立場」が切り替わる
 - 未ログインで閲覧できる（立場＝閲覧）
 - `http://127.0.0.1:8788/join.html` で名前自己入力→大見出し「ご参加ありがとうございます。」＋注意文
+- `http://127.0.0.1:8788/qr.html` で一覧／初加入 QR の A4 印刷プレビュー
 - 「立場」で `editor-demo` / `admin-demo` / `maker-demo` ログイン（モック）
 - 管理者で集計の参加代行・募集タブの記録メモ（履歴＋加入者削除）が見える
+- お知らせは公開から4週間、一般表示は開催3か月前から、入力は1年3か月前から
 - 集計に参加者削除ボタンがないこと
 - 下段の「戻る」「閉じる」、文字サイズ切替
 
@@ -179,6 +182,8 @@ npx wrangler secret put IG_ACCESS_TOKEN
 | 簡易認証・管理者3枠・制作代行無効化 | QR 印刷・移管実施 |
 | 告知UI差分・承認／差し戻し・LINEスタブ＋ログ | お知らせ期間ルール本実装 |
 | 初加入・記録メモ履歴・参加代行・14か月 Cron 削除 | |
+| お知らせ4週間／表示3か月前／入力15か月前・職員リマインド | |
+| 受付／一覧 QR 印刷（`qr.html`） | |
 
 ## 庵側で後から必要な手作業（この段階では不要なものが多い）
 
