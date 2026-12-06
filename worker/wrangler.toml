@@ -22,8 +22,8 @@ APP_ENV = "development"
 # CORS: GitHub Pages のオリジンをカンマ区切りで列挙
 CORS_ORIGINS = "http://127.0.0.1:8788,http://localhost:8788,https://rakkykoubou-del.github.io"
 
-# 未設定でも Worker は起動する。値は wrangler secret put で入れる:
-# - LINE_CHANNEL_ACCESS_TOKEN
-# - IG_ACCESS_TOKEN（Instagram Graph API・後続。今回は枠のみ）
-# - ADMIN_PASSCODE（仮認証・後続フェーズ）
-# - MAKER_PASSCODE
+# 秘密は wrangler secret put / .dev.vars（ローカル）:
+# - SESSION_SECRET
+# - ADMIN_PASSCODE / EDITOR_PASSCODE / MAKER_PASSCODE
+# - LINE_CHANNEL_ACCESS_TOKEN / IG_ACCESS_TOKEN
+# 開発時パス未設定なら APP_ENV=development のデモ値（admin-demo 等）にフォールバック

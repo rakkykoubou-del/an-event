@@ -47,19 +47,21 @@ python3 -m http.server 8788 --bind 127.0.0.1
 
 確認ポイント:
 
-- タブ「今月 / お知らせ / 集計 / 募集」が切り替わる
-- 下段の「戻る」「閉じる」が出る
-- 文字サイズ切替が動く
-- バナーに「ローカルモック」と出る
+- タブ「今月 / お知らせ / 集計 / 募集 / 立場」が切り替わる
+- 未ログインで閲覧できる（立場＝閲覧）
+- 「立場」で `editor-demo` / `admin-demo` / `maker-demo` ログイン（モック）
+- 管理者で集計の参加代行・募集タブの記録メモが見える
+- 下段の「戻る」「閉じる」、文字サイズ切替
 
-### 2. Workers + D1（疎通）
+### 2. Workers + D1（疎通・認証）
 
 Cloudflare アカウントと [Wrangler](https://developers.cloudflare.com/workers/wrangler/) が必要です。
 
 ```bash
 cd worker
 npm install
-npx wrangler login
+cp .dev.vars.example .dev.vars   # ローカル用パスフレーズ
+npx wrangler login               # リモート操作時
 
 # D1 作成（初回のみ）— 出力の database_id を wrangler.toml に貼る
 npx wrangler d1 create an-event
@@ -72,7 +74,17 @@ npm run dev
 # → 通常 http://127.0.0.1:8787/api/health
 ```
 
-`GET /api/health` の JSON で `ok: true` と `d1.tables`（members, events, …）を確認します。
+認証の試し方:
+
+```bash
+# 管理者ログイン
+curl -sS -X POST http://127.0.0.1:8787/api/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"name":"管理者A","role":"admin","passcode":"admin-demo"}'
+
+# 返った token でメモ（管理者以外は 403）
+curl -sS http://127.0.0.1:8787/api/memos -H "authorization: Bearer <token>"
+```
 
 フロントからつなぐ場合は `web/index.html` の:
 
@@ -81,6 +93,17 @@ npm run dev
 ```
 
 を設定します（CORS は `wrangler.toml` の `CORS_ORIGINS`）。
+
+### ロール早見
+
+| ロール | 入り方 | できること |
+|---|---|---|
+| 閲覧 | なし | 告知閲覧 |
+| 入力者 | `EDITOR_PASSCODE` | 告知下書き／編集（公開承認は不可・仮決め） |
+| 管理者 | `ADMIN_PASSCODE`＋名前（最大3枠） | 公開承認・メモ・加入削除・参加代行・枠差し替え |
+| 制作代行 | `MAKER_PASSCODE` | 管理者相当。移管後に無効化可 |
+
+仮決めの一覧と差し替え方: [`docs/provisional-decisions.md`](docs/provisional-decisions.md) ／ `GET /api/policy`
 
 ## GitHub Pages デプロイ
 
@@ -104,12 +127,13 @@ npm run deploy
 ### シークレット（値はリポジトリに書かない）
 
 ```bash
+npx wrangler secret put SESSION_SECRET
+npx wrangler secret put ADMIN_PASSCODE
+npx wrangler secret put EDITOR_PASSCODE
+npx wrangler secret put MAKER_PASSCODE
 npx wrangler secret put LINE_CHANNEL_ACCESS_TOKEN
 # Instagram 自動投稿（後続。準自動のみなら不要）
 npx wrangler secret put IG_ACCESS_TOKEN
-# 後続フェーズ用（未使用でも枠だけ用意可）
-npx wrangler secret put ADMIN_PASSCODE
-npx wrangler secret put MAKER_PASSCODE
 ```
 
 `wrangler.toml` の `[vars]` にトークンを書かないでください。
@@ -134,13 +158,12 @@ npx wrangler secret put MAKER_PASSCODE
 
 ## いま実装済み / まだやらないこと
 
-| 済み（foundation） | 後続 |
+| 済み | 後続 |
 |---|---|
-| モノレポ骨格・README | 本格認証・ロール |
-| D1 初期スキーマ＋ Instagram 拡張列／ジョブ表 | 告知 UI 差分・承認フロー |
-| `GET /api/health`・イベント／Instagram スタブ | LINE Messaging 本番送信・Instagram Graph 本番 |
-| 画面骨格（タブ＋下段バー＋IG文面コピー） | 記録メモ本番・自動削除 Cron 本体 |
-| Pages / Workers 手順 | QR 印刷・移管手順の実施 |
+| モノレポ骨格・README・Pages 手順 | 告知 UI 差分・承認フロー |
+| D1 スキーマ＋ Instagram 拡張枠 | LINE Messaging 本番・IG Graph 本番 |
+| 簡易認証（パスフレーズ＋HMAC）・管理者3枠・制作代行無効化 | 自動削除 Cron 本体 |
+| メモ API／参加代行 API（権限付き）・UI | QR 印刷・移管実施 |
 
 ## 庵側で後から必要な手作業（この段階では不要なものが多い）
 

@@ -1,34 +1,72 @@
 /**
- * Workers API クライアント（foundation スタブ）
- * 本番URLは window.__API_BASE__ または meta[name="api-base"] で上書き。
- * 未設定時はモック応答を返し、画面骨格をローカルでも確認できる。
+ * Workers API クライアント（モック対応）
+ * Authorization: Bearer <token> を付与。未設定 API 時はローカルモック。
  */
 (function (global) {
+  const TOKEN_KEY = "an_session_token";
   const meta = document.querySelector('meta[name="api-base"]');
   const configured =
     (global.__API_BASE__ && String(global.__API_BASE__).trim()) ||
     (meta && meta.content && meta.content.trim()) ||
     "";
 
+  /** モック用メモリDB */
+  const mockDb = {
+    token: null,
+    user: null,
+    members: [],
+    memos: {},
+    attendance: {},
+    slots: [
+      { slot: 1, member_id: "ph-1", name: "（仮）管理者1" },
+      { slot: 2, member_id: "ph-2", name: "（仮）管理者2" },
+      { slot: 3, member_id: "ph-3", name: "（仮）管理者3" },
+    ],
+    maker_enabled: "1",
+    pass: {
+      editor: "editor-demo",
+      admin: "admin-demo",
+      maker: "maker-demo",
+    },
+  };
+
   function usingMock() {
     return !configured;
   }
 
+  function getToken() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function setToken(t) {
+    try {
+      if (t) localStorage.setItem(TOKEN_KEY, t);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (_) {}
+  }
+
   async function request(path, options) {
+    options = options || {};
     if (usingMock()) {
       return mock(path, options);
     }
-    const url = configured.replace(/\/+$/, "") + path;
-    const res = await fetch(url, {
+    const headers = {
+      accept: "application/json",
+      ...(options.headers || {}),
+    };
+    const token = getToken();
+    if (token) headers.authorization = "Bearer " + token;
+    const res = await fetch(configured.replace(/\/+$/, "") + path, {
       ...options,
-      headers: {
-        accept: "application/json",
-        ...(options && options.headers),
-      },
+      headers,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err = new Error(data.error || res.statusText || "request_failed");
+      const err = new Error(data.message || data.error || res.statusText);
       err.status = res.status;
       err.data = data;
       throw err;
@@ -36,8 +74,21 @@
     return data;
   }
 
-  async function mock(path) {
-    await new Promise((r) => setTimeout(r, 120));
+  function caps(role) {
+    return {
+      browse: true,
+      editEvents: role === "editor" || role === "admin" || role === "maker",
+      memos: role === "admin" || role === "maker",
+      proxyAttendance: role === "admin" || role === "maker",
+      manageAdmins: role === "admin" || role === "maker",
+    };
+  }
+
+  async function mock(path, options) {
+    await new Promise((r) => setTimeout(r, 80));
+    const method = (options.method || "GET").toUpperCase();
+    const body = options.body ? JSON.parse(options.body) : {};
+
     if (path === "/api/health") {
       return {
         ok: true,
@@ -45,81 +96,433 @@
         env: "mock",
         time: new Date().toISOString(),
         d1: { ok: true, tables: ["(local mock)"] },
-        secrets: { lineTokenConfigured: false },
+        secrets: {
+          sessionSecretConfigured: true,
+          adminPassConfigured: true,
+        },
         stub: true,
       };
     }
-    if (path === "/api/events") {
+
+    if (path === "/api/me" && method === "GET") {
+      if (!mockDb.user) {
+        return {
+          ok: true,
+          role: "viewer",
+          member: null,
+          capabilities: caps("viewer"),
+        };
+      }
+      return {
+        ok: true,
+        role: mockDb.user.role,
+        member: mockDb.user,
+        slot: mockDb.user.slot || null,
+        capabilities: caps(mockDb.user.role),
+      };
+    }
+
+    if (path === "/api/auth/login" && method === "POST") {
+      const role = body.role;
+      const name = String(body.name || "").trim().slice(0, 20);
+      if (!name) {
+        const e = new Error("名前を入力してください");
+        e.status = 400;
+        throw e;
+      }
+      if (role === "maker" && mockDb.maker_enabled === "0") {
+        const e = new Error("制作代行は無効化されています（移管後）。");
+        e.status = 403;
+        throw e;
+      }
+      if (body.passcode !== mockDb.pass[role]) {
+        const e = new Error("コードが違います");
+        e.status = 401;
+        throw e;
+      }
+      let slot = null;
+      if (role === "admin") {
+        const existing = mockDb.slots.find((s) => s.name === name);
+        if (existing) slot = existing.slot;
+        else {
+          const empty = mockDb.slots.find((s) => !s.member_id);
+          const ph = mockDb.slots.find(
+            (s) => s.member_id && String(s.member_id).indexOf("ph-") === 0
+          );
+          const target = empty || ph;
+          if (!target) {
+            const e = new Error("管理者枠（3名）が埋まっています。");
+            e.status = 403;
+            throw e;
+          }
+          target.member_id = "m-" + name;
+          target.name = name;
+          slot = target.slot;
+        }
+      }
+      const member = { id: "m-" + name, name, role };
+      mockDb.user = { ...member, slot };
+      mockDb.token = "mock-token-" + role;
+      setToken(mockDb.token);
+      if (!mockDb.members.some((m) => m.name === name)) {
+        mockDb.members.push(member);
+      }
+      return { ok: true, token: mockDb.token, role, member, slot };
+    }
+
+    if (path === "/api/auth/logout" && method === "POST") {
+      mockDb.user = null;
+      mockDb.token = null;
+      setToken("");
+      return { ok: true };
+    }
+
+    if (path === "/api/auth/maker" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      mockDb.maker_enabled =
+        body.enabled === true || body.enabled === "1" ? "1" : "0";
+      return { ok: true, maker_enabled: mockDb.maker_enabled };
+    }
+
+    if (path === "/api/admin/slots" && method === "GET") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      return { ok: true, slots: mockDb.slots, max: 3 };
+    }
+
+    if (path === "/api/admin/slots/clear" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).manageAdmins) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      const s = mockDb.slots.find((x) => x.slot === Number(body.slot));
+      if (s) {
+        s.member_id = "ph-" + s.slot;
+        s.name = "（仮）管理者" + s.slot;
+      }
+      return { ok: true, slot: Number(body.slot) };
+    }
+
+    if (path === "/api/admin/slots/assign" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).manageAdmins) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      const s = mockDb.slots.find((x) => x.slot === Number(body.slot));
+      if (s) {
+        s.member_id = "m-" + body.name;
+        s.name = body.name;
+      }
+      return {
+        ok: true,
+        slot: Number(body.slot),
+        member: { id: "m-" + body.name, name: body.name, role: "admin" },
+      };
+    }
+
+    if (path === "/api/policy") {
+      return {
+        ok: true,
+        provisional: true,
+        policy: {
+          version: "2026-12-06-v1",
+          admins: { mode: "maker_preregister", slots: 3, replaceableInSettings: true },
+          editor: {
+            canDraftEdit: true,
+            canPublish: false,
+            canManageMemos: false,
+            canDeleteMembers: false,
+          },
+          attendanceProxy: { modes: ["going", "canceled"], operators: ["admin", "maker"] },
+          inactivity: {
+            basis: "last_active_at",
+            touchOn: ["login", "attendance", "app_open"],
+            months: 14,
+            pendingUserConfirm: true,
+          },
+          instagram: {
+            mode: "semi",
+            apiPostEnabled: false,
+            captionCopy: true,
+            reusePhotoUi: true,
+          },
+          line: { connected: false, stubOnly: true },
+          makerEnabled: mockDb.maker_enabled !== "0",
+        },
+      };
+    }
+
+    if (path === "/api/line/config") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      if (method === "PUT") return { ok: true, stub: true };
       return {
         ok: true,
         stub: true,
-        events: [],
-        note: "API_BASE 未設定のためモックです",
+        config: {
+          line_connected: "0",
+          line_channel_id: "",
+          line_official_account_name: "",
+          line_group_id: "",
+        },
       };
     }
+
+    if (path === "/api/members/delete" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      mockDb.members = mockDb.members.filter((m) => m.id !== body.member_id);
+      delete mockDb.memos[body.member_id];
+      return { ok: true, deleted: body.member_id };
+    }
+
+    if (path === "/api/events/draft" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).editEvents) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      return { ok: true, event: { id: "draft-1", title: body.title, status: "draft" } };
+    }
+
+    if (path === "/api/events/approve" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("公開承認は管理者／制作代行のみ");
+        e.status = 403;
+        throw e;
+      }
+      return { ok: true, event: { id: body.event_id, status: "published" }, lineNotify: { stub: true } };
+    }
+
+    if (path === "/api/events") {
+      return { ok: true, events: [], role: mockDb.user ? mockDb.user.role : "viewer" };
+    }
+
+    if (path === "/api/members" && method === "GET") {
+      if (!mockDb.user || !caps(mockDb.user.role).proxyAttendance) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      return { ok: true, members: mockDb.members };
+    }
+
+    if (path === "/api/members/register" && method === "POST") {
+      const name = String(body.name || "").trim().slice(0, 20);
+      const member = { id: "m-" + name, name, role: "member" };
+      if (!mockDb.members.some((m) => m.name === name)) mockDb.members.push(member);
+      return { ok: true, member };
+    }
+
+    if (path === "/api/attendance" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).proxyAttendance) {
+        const e = new Error("参加代行は管理者／制作代行のみ");
+        e.status = 403;
+        throw e;
+      }
+      const name = String(body.member_name || body.name || "").trim();
+      const member = { id: "m-" + name, name, role: "member" };
+      if (!mockDb.members.some((m) => m.name === name)) mockDb.members.push(member);
+      const key = body.event_id || "demo";
+      mockDb.attendance[key] = mockDb.attendance[key] || [];
+      mockDb.attendance[key].push({
+        member_name: name,
+        status: body.status || "going",
+      });
+      return {
+        ok: true,
+        attendance: {
+          event_id: key,
+          member_name: name,
+          status: body.status || "going",
+        },
+      };
+    }
+
+    if (path === "/api/attendance" && method === "GET") {
+      return { ok: true, attendees: [], count: 0 };
+    }
+
+    if (path === "/api/memos" && method === "GET") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("記録メモは管理者／制作代行のみ");
+        e.status = 403;
+        throw e;
+      }
+      return {
+        ok: true,
+        memos: Object.keys(mockDb.memos).map((id) => ({
+          member_id: id,
+          body: mockDb.memos[id],
+          member_name: (mockDb.members.find((m) => m.id === id) || {}).name,
+        })),
+      };
+    }
+
+    if (path === "/api/memos" && method === "PUT") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("記録メモは管理者／制作代行のみ");
+        e.status = 403;
+        throw e;
+      }
+      mockDb.memos[body.member_id] = String(body.body || "");
+      return { ok: true, member_id: body.member_id };
+    }
+
     if (path === "/api/instagram/config") {
       return {
         ok: true,
         stub: true,
         config: {
-          ig_account_url: "",
           ig_default_hashtags: "#そしじ庵 #イベント",
           ig_notice_closing: "お申込みは、グループLINEのアプリからどうぞ。",
-          ig_enabled: "0",
           ig_mode: "semi",
+          ig_enabled: "0",
+          ig_account_url: "",
         },
-        secrets: { igTokenConfigured: false },
       };
     }
+
     if (path === "/api/instagram/preview") {
-      const body = (options && options.body && JSON.parse(options.body)) || {};
       const kind = body.kind === "report" ? "report" : "notice";
       const tags = body.hashtags || "#そしじ庵 #イベント";
-      const title = body.title || "（サンプル）お茶会";
+      const title = body.title || "秋のお茶会";
       const caption =
         kind === "report"
-          ? [
-              "【開催報告】",
-              "🍵 " + title + "（" + (body.event_date || "日付未設定") + "）",
-              "",
-              "ご参加いただいた皆さま、ありがとうございました！",
-              "",
-              "（ここに、当日の様子をひとこと）",
-              "",
-              tags,
-            ].join("\n")
+          ? ["【開催報告】", "🍵 " + title, "", "ありがとうございました！", "", tags].join(
+              "\n"
+            )
           : [
               "【イベントのお知らせ】",
               "🍵 " + title,
               "",
-              "📅 " + (body.event_date || "日付未設定"),
-              body.place ? "📍 " + body.place : null,
-              body.fee_yen != null ? "💴 " + body.fee_yen + "円" : null,
-              "",
-              "お申込みは、グループLINEのアプリからどうぞ。",
+              "📅 " + (body.event_date || ""),
               "",
               tags,
-            ]
-              .filter(Boolean)
-              .join("\n");
-      return {
-        ok: true,
-        stub: true,
-        kind,
-        mode: "semi",
-        status: "draft",
-        caption,
-        hashtags: tags,
-      };
+            ].join("\n");
+      return { ok: true, stub: true, kind, status: "draft", caption, hashtags: tags };
     }
+
     return { ok: false, error: "not_found", path, stub: true };
+  }
+
+  // restore mock session from token presence is weak; for mock re-login each time is fine
+  // If token exists in mock mode without user, clear it
+  if (usingMock() && getToken() && !mockDb.user) {
+    // keep token string but user null until login in mock — clear for clarity
+    setToken("");
   }
 
   global.AnApi = {
     getBase: () => configured || null,
     usingMock,
+    getToken,
+    setToken,
     health: () => request("/api/health"),
+    me: () => request("/api/me"),
+    login: (payload) =>
+      request("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      }).then((data) => {
+        if (data.token) setToken(data.token);
+        return data;
+      }),
+    logout: () =>
+      request("/api/auth/logout", { method: "POST" }).then((data) => {
+        setToken("");
+        return data;
+      }),
+    setMakerEnabled: (enabled) =>
+      request("/api/auth/maker", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      }),
+    adminSlots: () => request("/api/admin/slots"),
+    clearAdminSlot: (slot) =>
+      request("/api/admin/slots/clear", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slot }),
+      }),
+    assignAdminSlot: (slot, name) =>
+      request("/api/admin/slots/assign", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slot, name }),
+      }),
+    policy: () => request("/api/policy"),
+    lineConfig: () => request("/api/line/config"),
+    saveLineConfig: (payload) =>
+      request("/api/line/config", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      }),
     listEvents: () => request("/api/events"),
+    listMembers: () => request("/api/members"),
+    registerMember: (name) =>
+      request("/api/members/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name }),
+      }),
+    deleteMember: (member_id) =>
+      request("/api/members/delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ member_id }),
+      }),
+    proxyAttendance: (payload) =>
+      request("/api/attendance", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      }),
+    listAttendance: (event_id) =>
+      request("/api/attendance?event_id=" + encodeURIComponent(event_id)),
+    listMemos: () => request("/api/memos"),
+    saveMemo: (member_id, body) =>
+      request("/api/memos", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ member_id, body }),
+      }),
+    draftEvent: (payload) =>
+      request("/api/events/draft", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      }),
+    submitEvent: (event_id) =>
+      request("/api/events/submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event_id }),
+      }),
+    approveEvent: (event_id) =>
+      request("/api/events/approve", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event_id }),
+      }),
     igConfig: () => request("/api/instagram/config"),
     igPreview: (payload) =>
       request("/api/instagram/preview", {

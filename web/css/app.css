@@ -45,6 +45,13 @@ h2{font-size:1.25rem;margin:18px 0 10px;border-left:8px solid var(--ai);padding-
 .note{background:var(--ai-weak);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-top:10px}
 .warn{background:var(--red-weak);border:2px solid var(--red);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-top:10px}
 nav.toptabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0}
+nav.toptabs.tabs5{grid-template-columns:repeat(5,1fr)}
+.auth-status{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+label.f{display:block;font-weight:700;margin-top:12px}
+label.f .t,label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px}
+.err{color:var(--red);font-weight:700;font-size:.9rem}
+.arow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:8px 4px;font-size:.95rem}
+.arow .an{font-weight:700;margin-right:4px}
 nav.toptabs button{min-height:64px;border:2px solid var(--ai);background:#fff;color:var(--ai);border-radius:12px;font-weight:700;font-size:.75rem;padding:4px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;line-height:1.2}
 nav.toptabs button .ic{font-size:1.2rem}
 nav.toptabs button[aria-current="page"]{background:var(--ai);color:#fff}

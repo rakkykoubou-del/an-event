@@ -1,0 +1,5 @@
+# ローカル用。このファイルを .dev.vars にコピーして使う（.dev.vars は git 管理外）
+SESSION_SECRET=dev-session-secret-change-me
+ADMIN_PASSCODE=admin-demo
+EDITOR_PASSCODE=editor-demo
+MAKER_PASSCODE=maker-demo
