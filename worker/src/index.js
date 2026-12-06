@@ -642,6 +642,11 @@ async function handleApi(request, env) {
           canDeleteMembers: cfg.editor_can_delete_members === "1",
           canProxyCancel: true,
         },
+        attendance: {
+          primary: "self",
+          note: "本人基本・職員代行可",
+          selfModes: ["going", "canceled"],
+        },
         attendanceProxy: {
           modes: String(cfg.attendance_proxy_modes || "going,canceled").split(
             ","
@@ -652,6 +657,7 @@ async function handleApi(request, env) {
           cancelRoles: String(
             cfg.attendance_proxy_cancel_roles || "editor,admin,maker"
           ).split(","),
+          note: "本人登録が基本。職員は代行可（入力者はキャンセル代行のみ）",
         },
         inactivity: {
           basis: cfg.inactivity_basis || "memo_updated_at",
@@ -666,7 +672,8 @@ async function handleApi(request, env) {
           headline: "ご参加ありがとうございます。",
           yearsLabel: cfg.join_notice_years_label || "1年以上",
           selfNameEntry: true,
-          attendanceIsProxyOnly: true,
+          attendanceIsProxyOnly: false,
+          selfAttendance: true,
         },
         noticeRules: {
           noticeWeeks: Number(cfg.notice_weeks || 4),
@@ -1315,34 +1322,49 @@ async function handleApi(request, env) {
     return json({ ok: true, ...result });
   }
 
-  // 参加代行
+  // 参加／キャンセル（本人基本＋職員代行可）
   if (path === "/api/attendance" && request.method === "POST") {
-    if (!canProxyAttendance(user.role)) {
-      return forbid("参加／キャンセル代行の権限がありません");
-    }
     const body = await readBody(request);
     const eventId = String(body.event_id || "");
     if (!eventId) return json({ ok: false, error: "event_id_required" }, 400);
-    const ev = await env.DB.prepare("SELECT id FROM events WHERE id = ?")
+    const ev = await env.DB.prepare("SELECT id, status FROM events WHERE id = ?")
       .bind(eventId)
       .first();
     if (!ev) return json({ ok: false, error: "event_not_found" }, 404);
     const nr = cleanName(body.member_name || body.name);
     if (!nr.ok) return json({ ok: false, error: "bad_name", message: nr.msg }, 400);
-    const member = await upsertMember(env.DB, nr.name, "member");
     const status = ["going", "canceled", "late_cancel"].includes(body.status)
       ? body.status
       : "going";
-    if (status === "going" && !canProxyGoing(user.role)) {
-      return forbid("参加代行は管理者／制作代行のみ（入力者はキャンセル可）");
+    const proxy = Boolean(body.proxy) || body.mode === "proxy";
+    const isProxyStaff = canProxyAttendance(user.role);
+    // 本人: ログイン不要で名前自己入力。職員代行は proxy フラグ＋権限
+    if (proxy) {
+      if (!isProxyStaff) {
+        return forbid("職員代行の権限がありません（本人登録は proxy なしでどうぞ）");
+      }
+      if (status === "going" && !canProxyGoing(user.role)) {
+        return forbid("参加の代行は管理者／制作代行のみ（入力者はキャンセル代行可）");
+      }
+      if (
+        (status === "canceled" || status === "late_cancel") &&
+        !canProxyCancel(user.role)
+      ) {
+        return forbid("キャンセル代行の権限がありません");
+      }
+    } else if (ev.status !== "published" && !isProxyStaff) {
+      return json(
+        {
+          ok: false,
+          error: "not_open",
+          message: "公開中の行事のみ、ご本人が参加／キャンセルできます",
+        },
+        400
+      );
     }
-    if (
-      (status === "canceled" || status === "late_cancel") &&
-      !canProxyCancel(user.role)
-    ) {
-      return forbid("キャンセル代行の権限がありません");
-    }
+    const member = await upsertMember(env.DB, nr.name, "member");
     const now = new Date().toISOString();
+    const registeredBy = proxy && user.member ? user.member.id : member.id;
     await env.DB.prepare(
       `INSERT INTO attendance (event_id, member_id, status, registered_by, note, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -1356,22 +1378,23 @@ async function handleApi(request, env) {
         eventId,
         member.id,
         status,
-        user.member.id,
-        String(body.note || ""),
+        registeredBy,
+        String(body.note || (proxy ? "staff_proxy" : "self")),
         now,
         now
       )
       .run();
     await touchLastActive(env.DB, member.id);
-    await touchLastActive(env.DB, user.member.id);
+    if (proxy && user.member) await touchLastActive(env.DB, user.member.id);
     return json({
       ok: true,
+      mode: proxy ? "proxy" : "self",
       attendance: {
         event_id: eventId,
         member_id: member.id,
         member_name: member.name,
         status,
-        registered_by: user.member.id,
+        registered_by: registeredBy,
       },
     });
   }

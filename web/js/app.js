@@ -141,7 +141,7 @@
         el("span", { class: "badge b-gray", text: "閲覧のみ" }),
         el("button", {
           type: "button",
-          text: "職員ログイン",
+          text: "ログイン",
           onclick: () => setTab(5),
         })
       );
@@ -385,12 +385,72 @@
     return root;
   }
 
+  function attendanceSelfCard() {
+    const eventIn = el("input", {
+      class: "t",
+      placeholder: "イベントID",
+      "aria-label": "イベントID",
+      value: "demo-event",
+    });
+    const nameIn = el("input", {
+      class: "t",
+      maxlength: "20",
+      placeholder: "ご本人のお名前",
+      "aria-label": "お名前",
+      autocomplete: "name",
+    });
+    const statusSel = el(
+      "select",
+      { class: "t", "aria-label": "参加状態" },
+      el("option", { value: "going", text: "参加する" }),
+      el("option", { value: "canceled", text: "キャンセル" })
+    );
+
+    async function submitSelf() {
+      const member_name = (nameIn.value || "").trim();
+      if (!member_name) {
+        toast("お名前を入力してください");
+        return;
+      }
+      try {
+        const r = await window.AnApi.selfAttendance({
+          event_id: eventIn.value.trim() || "demo-event",
+          member_name,
+          status: statusSel.value,
+        });
+        toast(
+          (statusSel.value === "going" ? "参加を受け付けました: " : "キャンセルしました: ") +
+            (r.attendance && r.attendance.member_name
+              ? r.attendance.member_name
+              : member_name)
+        );
+      } catch (err) {
+        toast(err.message || "参加登録に失敗");
+      }
+    }
+
+    return el(
+      "div",
+      { class: "card" },
+      el("h3", { text: "参加／キャンセル（ご本人）" }),
+      el("p", {
+        class: "meta",
+        text: "本人基本。公開中の行事にご自身のお名前で登録できます。職員代行も可。",
+      }),
+      el("label", { class: "f", text: "イベントID" }, eventIn),
+      el("label", { class: "f", text: "お名前" }, nameIn),
+      el("label", { class: "f", text: "操作" }, statusSel),
+      el("button", {
+        class: "btn wide",
+        text: "反映する",
+        onclick: submitSelf,
+      })
+    );
+  }
+
   function attendanceProxyCard() {
     if (!session.capabilities.proxyAttendance) {
-      return stubCard("集計", [
-        "参加登録は代行です（自己参加は主経路にしません）。",
-        "参加代行は管理者／制作代行。キャンセル代行は入力者も可。",
-      ]);
+      return null;
     }
     const eventIn = el("input", {
       class: "t",
@@ -441,9 +501,10 @@
           event_id: eventIn.value.trim() || "demo-event",
           member_name,
           status: statusSel.value,
+          proxy: true,
         });
         toast(
-          (statusSel.value === "going" ? "参加にしました: " : "キャンセルにしました: ") +
+          (statusSel.value === "going" ? "代行で参加にしました: " : "代行でキャンセルしました: ") +
             (r.attendance && r.attendance.member_name
               ? r.attendance.member_name
               : member_name)
@@ -457,12 +518,12 @@
     return el(
       "div",
       { class: "card" },
-      el("h3", { text: "参加／キャンセル代行" }),
+      el("h3", { text: "職員代行（本人基本・職員代行可）" }),
       el("p", {
         class: "meta",
         text: session.capabilities.proxyGoing
-          ? "参加は管理者／制作代行。キャンセルは入力者も可。自己参加は主経路にしません。"
-          : "入力者はキャンセル代行のみ可。参加代行は管理者／制作代行。",
+          ? "参加の代行は管理者／制作代行。キャンセル代行は入力者も可。"
+          : "入力者はキャンセル代行のみ。参加代行は管理者／制作代行。",
       }),
       el("label", { class: "f", text: "イベントID" }, eventIn),
       el("label", { class: "f", text: "お名前（名簿）" }, memberSel),
@@ -478,7 +539,9 @@
 
   function tabStats() {
     const root = el("section", {}, el("h2", { text: "参加者の集計" }));
-    root.append(attendanceProxyCard());
+    root.append(attendanceSelfCard());
+    const proxy = attendanceProxyCard();
+    if (proxy) root.append(proxy);
     root.append(
       el("div", { class: "note" }, "集計画面に参加者削除ボタンは置きません（削除は記録メモ側）。")
     );
@@ -1390,7 +1453,7 @@
     });
     root.append(
       el("div", { class: "card" },
-        el("h3", { text: "職員ログイン" }),
+        el("h3", { text: "ログイン" }),
         el("p", {
           class: "meta",
           text: window.AnApi.usingMock()

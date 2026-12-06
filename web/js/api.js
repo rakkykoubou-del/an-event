@@ -256,10 +256,16 @@
             canDeleteMembers: false,
             canProxyCancel: true,
           },
+          attendance: {
+            primary: "self",
+            note: "本人基本・職員代行可",
+            selfModes: ["going", "canceled"],
+          },
           attendanceProxy: {
             modes: ["going", "canceled"],
             goingRoles: ["admin", "maker"],
             cancelRoles: ["editor", "admin", "maker"],
+            note: "本人登録が基本。職員は代行可（入力者はキャンセル代行のみ）",
           },
           inactivity: {
             basis: "memo_updated_at",
@@ -274,7 +280,8 @@
             headline: "ご参加ありがとうございます。",
             yearsLabel: "1年以上",
             selfNameEntry: true,
-            attendanceIsProxyOnly: true,
+            attendanceIsProxyOnly: false,
+            selfAttendance: true,
           },
           noticeRules: {
             noticeWeeks: 4,
@@ -623,10 +630,21 @@
     }
 
     if (path === "/api/attendance" && method === "POST") {
-      if (!mockDb.user || !caps(mockDb.user.role).proxyAttendance) {
-        const e = new Error("参加代行は管理者／制作代行のみ");
-        e.status = 403;
-        throw e;
+      const proxy = Boolean(body.proxy) || body.mode === "proxy";
+      const status = ["going", "canceled", "late_cancel"].includes(body.status)
+        ? body.status
+        : "going";
+      if (proxy) {
+        if (!mockDb.user || !caps(mockDb.user.role).proxyAttendance) {
+          const e = new Error("職員代行の権限がありません");
+          e.status = 403;
+          throw e;
+        }
+        if (status === "going" && !caps(mockDb.user.role).proxyGoing) {
+          const e = new Error("参加の代行は管理者／制作代行のみ（入力者はキャンセル代行可）");
+          e.status = 403;
+          throw e;
+        }
       }
       const name = String(body.member_name || body.name || "").trim();
       const member = { id: "m-" + name, name, role: "member" };
@@ -635,14 +653,18 @@
       mockDb.attendance[key] = mockDb.attendance[key] || [];
       mockDb.attendance[key].push({
         member_name: name,
-        status: body.status || "going",
+        status,
+        mode: proxy ? "proxy" : "self",
       });
       return {
         ok: true,
+        mode: proxy ? "proxy" : "self",
         attendance: {
           event_id: key,
+          member_id: member.id,
           member_name: name,
-          status: body.status || "going",
+          status,
+          registered_by: proxy && mockDb.user ? mockDb.user.member.id : member.id,
         },
       };
     }
@@ -852,11 +874,21 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ member_id }),
       }),
+    selfAttendance: (payload) =>
+      request("/api/attendance", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(
+          Object.assign({}, payload || {}, { proxy: false, mode: "self" })
+        ),
+      }),
     proxyAttendance: (payload) =>
       request("/api/attendance", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload || {}),
+        body: JSON.stringify(
+          Object.assign({}, payload || {}, { proxy: true, mode: "proxy" })
+        ),
       }),
     listAttendance: (event_id) =>
       request("/api/attendance?event_id=" + encodeURIComponent(event_id)),
