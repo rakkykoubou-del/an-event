@@ -167,6 +167,183 @@
     return Number(ev.fee_yen) + "円";
   }
 
+  function closeModal() {
+    const bg = $("modalBg");
+    const modal = $("modal");
+    if (bg) bg.classList.remove("on");
+    if (modal) modal.replaceChildren();
+  }
+
+  function openModal(nodes) {
+    const bg = $("modalBg");
+    const modal = $("modal");
+    if (!bg || !modal) return;
+    modal.replaceChildren(...nodes.filter((n) => n != null && n !== false));
+    bg.classList.add("on");
+  }
+
+  function savedJoinName() {
+    try {
+      const v = JSON.parse(localStorage.getItem("an_join_member") || "null");
+      if (v && v.name) return String(v.name);
+    } catch (_) {}
+    return "";
+  }
+
+  async function registerAttendance(eventId, memberName, status, asProxy) {
+    const name = String(memberName || "").trim();
+    if (!name) {
+      toast("お名前を入力してください");
+      return false;
+    }
+    try {
+      if (asProxy) {
+        await window.AnApi.proxyAttendance({
+          event_id: eventId,
+          member_name: name,
+          status,
+          proxy: true,
+        });
+      } else {
+        await window.AnApi.selfAttendance({
+          event_id: eventId,
+          member_name: name,
+          status,
+        });
+        try {
+          localStorage.setItem(
+            "an_join_member",
+            JSON.stringify({ name, at: new Date().toISOString() })
+          );
+        } catch (_) {}
+      }
+      toast(status === "going" ? "参加で登録しました" : "キャンセルしました");
+      return true;
+    } catch (err) {
+      toast(err.message || "登録に失敗");
+      return false;
+    }
+  }
+
+  /** 見本の detail() 相当：お知らせ枠タップで詳細を開く */
+  function openEventDetail(ev) {
+    const nameIn = el("input", {
+      class: "t",
+      maxlength: "20",
+      placeholder: "あおい",
+      "aria-label": "お名前",
+      value: savedJoinName(),
+      autocomplete: "name",
+    });
+    const parts = [
+      ev.photo_url || ev.photo
+        ? el("img", {
+            src: ev.photo_url || ev.photo,
+            alt: (ev.title || "") + "の写真",
+            style: "width:100%;border-radius:12px",
+          })
+        : null,
+      el("h3", {
+        text: (ev.emoji ? ev.emoji + " " : "") + (ev.title || "（無題）"),
+      }),
+      ev.instructor
+        ? el("p", { class: "ev-instructor", text: "講師：" + ev.instructor })
+        : null,
+      ev.subtitle ? el("p", { class: "meta", text: ev.subtitle }) : null,
+      el(
+        "p",
+        {},
+        el("b", { text: "日時　" }),
+        (ev.event_date || "") + (ev.event_time ? " " + ev.event_time : "")
+      ),
+      ev.place ? el("p", {}, el("b", { text: "場所　" }), ev.place) : null,
+      feeLabel(ev)
+        ? el("p", {}, el("b", { text: "参加費　" }), feeLabel(ev))
+        : null,
+      ev.bring
+        ? el("p", {}, el("b", { text: "持ち物　" }), el("span", { class: "ev-bring", text: ev.bring }))
+        : null,
+      ev.body ? el("p", { class: "pre", style: "white-space:pre-wrap", text: ev.body }) : null,
+      el("p", {
+        class: "meta",
+        text: "参加／キャンセルは本人登録が基本です。管理者も変更できます。",
+      }),
+      el("label", { class: "f", text: "お名前" }, nameIn),
+      el(
+        "div",
+        { class: "btns" },
+        el("button", {
+          class: "btn green",
+          style: "flex:1",
+          text: "参加する",
+          onclick: async () => {
+            if (await registerAttendance(ev.id, nameIn.value, "going", false)) {
+              closeModal();
+            }
+          },
+        }),
+        el("button", {
+          class: "btn red",
+          style: "flex:1",
+          text: "キャンセルする",
+          onclick: async () => {
+            if (await registerAttendance(ev.id, nameIn.value, "canceled", false)) {
+              closeModal();
+            }
+          },
+        })
+      ),
+    ];
+    if (session.capabilities.proxyAttendance) {
+      parts.push(
+        el("p", {
+          class: "meta",
+          text: session.capabilities.proxyGoing
+            ? "管理者／制作代行は下で代行変更もできます。"
+            : "入力者はキャンセル代行のみできます。",
+        }),
+        el(
+          "div",
+          { class: "btns" },
+          session.capabilities.proxyGoing
+            ? el("button", {
+                class: "btn sub",
+                style: "flex:1",
+                text: "代行で参加",
+                onclick: async () => {
+                  if (await registerAttendance(ev.id, nameIn.value, "going", true)) {
+                    closeModal();
+                  }
+                },
+              })
+            : null,
+          el("button", {
+            class: "btn sub",
+            style: "flex:1",
+            text: "代行でキャンセル",
+            onclick: async () => {
+              if (await registerAttendance(ev.id, nameIn.value, "canceled", true)) {
+                closeModal();
+              }
+            },
+          })
+        )
+      );
+    }
+    parts.push(
+      el(
+        "div",
+        { class: "btns" },
+        el("button", {
+          class: "btn sub wide",
+          text: "閉じる",
+          onclick: closeModal,
+        })
+      )
+    );
+    openModal(parts);
+  }
+
   function eventCard(ev, opts) {
     opts = opts || {};
     const kids = [];
@@ -228,12 +405,39 @@
     if (ev.status === "returned" && ev.return_note) {
       kids.push(el("div", { class: "warn", text: "管理者より：" + ev.return_note }));
     }
+    if (opts.openDetail) {
+      kids.push(
+        el("p", { class: "meta", text: "枠をタップすると詳細が開きます。" })
+      );
+    }
     if (opts.extra) kids.push(opts.extra);
-    return el(
+    const card = el(
       "article",
-      { class: "ev-card" + (ev.is_new ? " is-new" : ""), "data-id": ev.id || "" },
+      {
+        class:
+          "ev-card" +
+          (ev.is_new ? " is-new" : "") +
+          (opts.openDetail ? " is-clickable" : ""),
+        "data-id": ev.id || "",
+        tabindex: opts.openDetail ? "0" : null,
+        role: opts.openDetail ? "button" : null,
+        "aria-label": opts.openDetail
+          ? (ev.title || "イベント") + "の詳細を開く"
+          : null,
+      },
       ...kids
     );
+    if (opts.openDetail) {
+      const open = () => openEventDetail(ev);
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+    }
+    return card;
   }
 
   function tabMonth() {
@@ -377,7 +581,7 @@
           list.append(el("p", { text: "お知らせはまだありません。" }));
           return;
         }
-        items.forEach((ev) => list.append(eventCard(ev)));
+        items.forEach((ev) => list.append(eventCard(ev, { openDetail: true })));
       })
       .catch((err) => {
         list.replaceChildren(el("p", { class: "err", text: err.message }));
@@ -435,7 +639,7 @@
       el("h3", { text: "参加／キャンセル（ご本人）" }),
       el("p", {
         class: "meta",
-        text: "本人基本。公開中の行事にご自身のお名前で登録できます。職員代行も可。",
+        text: "本人登録が基本です。公開中の行事にご自身のお名前で登録できます。管理者も変更できます。",
       }),
       el("label", { class: "f", text: "イベントID" }, eventIn),
       el("label", { class: "f", text: "お名前" }, nameIn),
@@ -518,12 +722,12 @@
     return el(
       "div",
       { class: "card" },
-      el("h3", { text: "職員代行（本人基本・職員代行可）" }),
+      el("h3", { text: "管理者などの変更（代行）" }),
       el("p", {
         class: "meta",
         text: session.capabilities.proxyGoing
-          ? "参加の代行は管理者／制作代行。キャンセル代行は入力者も可。"
-          : "入力者はキャンセル代行のみ。参加代行は管理者／制作代行。",
+          ? "本人登録が基本。管理者／制作代行も参加・キャンセルを変更可。入力者はキャンセルのみ。"
+          : "本人登録が基本。入力者はキャンセル代行のみ。参加の変更は管理者／制作代行。",
       }),
       el("label", { class: "f", text: "イベントID" }, eventIn),
       el("label", { class: "f", text: "お名前（名簿）" }, memberSel),
@@ -1243,12 +1447,12 @@
           class: "meta",
           text: "閲覧はログイン不要。LINE ログインは必須にしません。",
         }),
-        el(
+          el(
           "p",
           { class: "note" },
           "初加入（名前自己入力）は ",
           el("a", { href: "join.html", text: "join.html" }),
-          " へ。参加／キャンセルは管理者が代行します。"
+          " へ。参加／キャンセルは本人登録が基本で、管理者も変更できます。"
         ),
         session.capabilities.memos || session.capabilities.editEvents
           ? el(
@@ -1546,6 +1750,10 @@
   }
 
   function goBack() {
+    if ($("modalBg") && $("modalBg").classList.contains("on")) {
+      closeModal();
+      return;
+    }
     if (tabStack.length) {
       tab = tabStack.pop();
       render();
@@ -1629,6 +1837,12 @@
     });
     $("btnBack").addEventListener("click", goBack);
     $("btnClose").addEventListener("click", closeGuide);
+    const modalBg = $("modalBg");
+    if (modalBg) {
+      modalBg.addEventListener("click", (e) => {
+        if (e.target === modalBg) closeModal();
+      });
+    }
 
     try {
       health = await window.AnApi.health();

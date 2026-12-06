@@ -78,13 +78,13 @@ export function passcodeFor(env, role) {
   return "";
 }
 
+/** 名前は本人の判断で自由（平仮名・漢字・カタカナ・記号・英字。苗字のみ／ニックネーム可。漢字フルネーム必須にしない） */
 export function cleanName(raw) {
   const name = String(raw || "")
-    .replace(/\s+/g, " ")
+    .replace(/[\s\u3000]+/g, " ")
     .trim()
     .slice(0, 20);
   if (!name) return { ok: false, msg: "名前を入力してください" };
-  if (name.length < 1) return { ok: false, msg: "名前が短すぎます" };
   return { ok: true, name };
 }
 

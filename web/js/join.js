@@ -1,5 +1,6 @@
 /**
  * 初加入ページ — 名前自己入力＋案内文
+ * 名前は平仮名・漢字どちらも可（苗字のみ・ニックネーム可）。漢字フルネーム必須にしない。
  */
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -29,6 +30,16 @@
     toast._tm = setTimeout(() => t.classList.remove("on"), 2800);
   }
 
+  /** 見本どおり：文字種を問わず空白整形のみ（漢字フルネーム必須にしない） */
+  function normalizeName(raw) {
+    const name = String(raw || "")
+      .replace(/[\s\u3000]+/g, " ")
+      .trim()
+      .slice(0, 20);
+    if (!name) return { ok: false, msg: "お名前を入力してください" };
+    return { ok: true, name };
+  }
+
   function renderDone(result) {
     const msg = result.message || {};
     const root = $("main");
@@ -54,7 +65,7 @@
           text:
             "登録名: " +
             ((result.member && result.member.name) || "") +
-            "。行事の参加登録は管理者が代行します。",
+            "。参加／キャンセルは本人登録が基本です。管理者も変更できます。",
         }),
         el(
           "div",
@@ -73,7 +84,9 @@
       headline: "ご参加ありがとうございます。",
       notice: {
         small:
-          "ご注意: 1年以上ご利用がない場合、参加の記録やメモは自動で削除されることがあります（目安: 1年2か月未利用）。",
+          "ご注意: 1年以上ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
+        name_hint:
+          "お名前は平仮名・漢字どちらでも構いません。下の名前に限らず、苗字のみ・ニックネームも登録できます。",
       },
     };
     try {
@@ -86,7 +99,7 @@
 
     const nameIn = el("input", {
       class: "t",
-      maxlength: "40",
+      maxlength: "20",
       autocomplete: "name",
       "aria-label": "お名前",
       placeholder: "あおい",
@@ -96,14 +109,14 @@
 
     async function submit() {
       err.hidden = true;
-      const name = String(nameIn.value || "").trim();
-      if (!name) {
-        err.textContent = "お名前を入力してください";
+      const nr = normalizeName(nameIn.value);
+      if (!nr.ok) {
+        err.textContent = nr.msg;
         err.hidden = false;
         return;
       }
       try {
-        const result = await window.AnApi.join(name);
+        const result = await window.AnApi.join(nr.name);
         try {
           localStorage.setItem(
             "an_join_member",
@@ -122,6 +135,10 @@
       }
     }
 
+    const nameHint =
+      (copy.notice && copy.notice.name_hint) ||
+      "お名前は平仮名・漢字どちらでも構いません。下の名前に限らず、苗字のみ・ニックネームも登録できます。";
+
     root.replaceChildren(
       el(
         "section",
@@ -139,7 +156,8 @@
         el("p", {
           class: "meta",
           text: "下のお名前を入力して、名簿に登録してください。",
-        })
+        }),
+        el("p", { class: "note", text: nameHint })
       ),
       el(
         "div",

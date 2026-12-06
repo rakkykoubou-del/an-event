@@ -1211,7 +1211,7 @@ async function handleApi(request, env) {
     return json({ ok: true, members: rows.results || [] });
   }
 
-  // 公開: 初加入案内文
+  // 公開: 初加入案内文（受付説明に「目安」括弧は書かない）
   if (path === "/api/join/copy" && request.method === "GET") {
     const cfg = await configMap(env, [
       "join_notice_years_label",
@@ -1219,21 +1219,23 @@ async function handleApi(request, env) {
       "purge_inactive_months",
     ]);
     const months = Number(cfg.purge_inactive_months || 14);
+    const stripMeyasu = (s) =>
+      String(s || "").replace(/（目安[^）]*）/g, "").replace(/\s+/g, " ").trim();
+    const detailDefault =
+      "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります。";
     return json({
       ok: true,
       headline: "ご参加ありがとうございます。",
       notice: {
         years_label: cfg.join_notice_years_label || "1年以上",
-        detail:
-          cfg.join_notice_detail ||
-          "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります（目安: 1年2か月未利用）。",
+        detail: stripMeyasu(cfg.join_notice_detail) || detailDefault,
         purge_months: months,
         small:
           "ご注意: " +
           (cfg.join_notice_years_label || "1年以上") +
-          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります（目安: " +
-          months +
-          "か月＝1年2か月未利用）。",
+          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
+        name_hint:
+          "お名前は平仮名・漢字どちらでも構いません。下の名前に限らず、苗字のみ・ニックネームも登録できます。",
       },
     });
   }
@@ -1255,6 +1257,8 @@ async function handleApi(request, env) {
       "purge_inactive_months",
     ]);
     const months = Number(cfg.purge_inactive_months || 14);
+    const stripMeyasu = (s) =>
+      String(s || "").replace(/（目安[^）]*）/g, "").replace(/\s+/g, " ").trim();
     return json({
       ok: true,
       is_new: !existing,
@@ -1269,14 +1273,12 @@ async function handleApi(request, env) {
         notice_small:
           "ご注意: " +
           (cfg.join_notice_years_label || "1年以上") +
-          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります（目安: " +
-          months +
-          "か月未利用）。",
+          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
         detail:
-          cfg.join_notice_detail ||
+          stripMeyasu(cfg.join_notice_detail) ||
           "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります。",
       },
-      note: "行事への参加登録は管理者が代行します",
+      note: "参加／キャンセルは本人登録が基本です。管理者も変更できます。",
     });
   }
 
@@ -1296,7 +1298,7 @@ async function handleApi(request, env) {
     return json({
       ok: true,
       member: { id: member.id, name: member.name, role: member.role },
-      note: "参加登録（出席）は管理者が代行します",
+      note: "参加／キャンセルは本人登録が基本です。管理者も変更できます。",
     });
   }
 

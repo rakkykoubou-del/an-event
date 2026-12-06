@@ -132,3 +132,9 @@ textarea.t.bring{min-height:110px;resize:vertical}
   min-height:48px;border-radius:12px;border:2px solid var(--ai);
   background:#fff;color:var(--ai);font-weight:700;text-decoration:none;
 }
+/* 見本どおりの詳細モーダル（お知らせなど） */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:14px;padding-bottom:calc(var(--bar-h) + 20px)}
+.modal-bg.on{display:flex}
+.modal{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:18px;max-height:85vh;overflow:auto}
+.ev-card.is-clickable{cursor:pointer}
+.ev-card.is-clickable:focus{outline:3px solid var(--ai)}
