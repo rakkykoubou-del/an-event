@@ -119,7 +119,8 @@ curl -sS -X POST http://127.0.0.1:8787/api/admin/purge-inactive \
 | 管理者 | `ADMIN_PASSCODE`＋名前（最大3枠・仮名A/B/C） | 公開承認・メモ・加入削除・参加／キャンセル代行・枠差し替え |
 | 制作代行 | `MAKER_PASSCODE` | 管理者相当。移管後に無効化可 |
 
-確定方針: [`docs/provisional-decisions.md`](docs/provisional-decisions.md) ／ `GET /api/policy`
+確定方針: [`docs/provisional-decisions.md`](docs/provisional-decisions.md) ／ `GET /api/policy`  
+制作代行手順: [`docs/maker-ops.md`](docs/maker-ops.md)
 
 ## GitHub Pages デプロイ
 
