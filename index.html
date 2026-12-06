@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>〇〇〇庵 イベント（オフライン見本）</title>
+<title>そしじ庵 イベント（UI試作・オフライン）</title>
 <style>
 :root{
   --bg:#f7f3ea; --card:#ffffff; --ink:#1f1f1f; --sub:#4a4a4a; --line:#cfc6b4;
@@ -17,7 +17,7 @@ html{font-size:var(--fs)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-.wrap{max-width:760px;margin:0 auto;padding:0 14px 120px}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 140px}
 header.top{background:var(--ai);color:#fff;padding:12px 14px}
 header.top h1{margin:0;font-size:1.3rem;letter-spacing:.05em}
 header.top .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:.85rem}
@@ -64,7 +64,13 @@ nav.toptabs button[aria-current="page"]{background:var(--ai);color:#fff}
 .slider{padding-top:16px}
 .card.new{position:relative;margin-top:22px}
 .card.new,.slide.new{border:3px solid #f6c1cc}
-.newtag{position:absolute;top:-.85em;left:14px;background:#fff;color:#d32f2f;border:2px solid #f6c1cc;font-weight:800;font-size:.9rem;letter-spacing:.08em;padding:2px 12px;border-radius:999px;line-height:1.4;box-shadow:0 0 0 3px var(--bg,#fff)}
+.newtag{position:absolute;top:-.85em;left:14px;background:#fff;color:#d32f2f;border:2px solid #f6c1cc;font-weight:800;font-size:calc(.9rem + 2pt);letter-spacing:.08em;padding:2px 12px;border-radius:999px;line-height:1.4;box-shadow:0 0 0 3px var(--bg,#fff)}
+.lecturer{color:var(--sub);font-size:.95rem;margin:2px 0 6px;font-weight:700}
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:2px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:8px}
+.bottombar .btn{min-width:min(70%,280px);min-height:52px}
+.rolepill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:700;margin-left:6px;background:var(--ai-weak);color:var(--ai);border:1px solid var(--ai)}
+.memo-box{background:#fff8f0;border:2px dashed var(--amber);border-radius:12px;padding:10px;margin-top:10px}
+.line-copy{background:#e8f5e9;border:2px solid #2e7d32;border-radius:12px;padding:10px;margin-top:10px}
 .slide .body{padding:14px;overflow-wrap:anywhere}
 .dots{text-align:center;font-size:.85rem;color:var(--sub)}
 .pager{display:flex;justify-content:space-between;gap:8px;margin-top:6px}
@@ -102,12 +108,27 @@ a.btn,label.btn{text-decoration:none;cursor:pointer}
 .req{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--red-weak);color:var(--red);font-size:.7rem;font-weight:700;vertical-align:middle}
 .pre{white-space:pre-wrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.ops-card{border-color:var(--ai)}
+.print-sheet{background:#fff;border:2px solid var(--line);border-radius:12px;padding:18px;margin-top:10px}
+.print-sheet .qrbox{width:160px;height:160px;border:3px solid #111;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.75rem;font-weight:700;background:repeating-conic-gradient(#111 0% 25%,#fff 0% 50%) 0 0/12px 12px;color:#111;mix-blend-mode:difference}
+.print-sheet .qrwrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-around;margin:16px 0}
+.print-sheet .qritem{text-align:center;max-width:200px}
+.print-only{display:none}
+@media print{
+  body *{visibility:hidden !important}
+  #printRoot, #printRoot *{visibility:visible !important}
+  #printRoot{position:absolute;left:0;top:0;width:100%;padding:16mm}
+  .no-print{display:none !important}
+  .print-only{display:block !important}
+  .bottombar,.demo,header.top,nav.toptabs,#banner{display:none !important}
+}
 </style>
 </head>
 <body>
 <div class="demo" id="banner" role="status">読み込み中…</div>
 <header class="top">
-  <h1>〇〇〇庵 イベント</h1>
+  <h1>そしじ庵 イベント <span style="font-size:.7rem;opacity:.9">Stage1 maker試作</span></h1>
   <div class="row">
     <span style="width:100%">いまの立場</span>
     <span style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap">
@@ -132,8 +153,12 @@ a.btn,label.btn{text-decoration:none;cursor:pointer}
   <div id="topnav"></div>
   <main id="main"></main>
 </div>
+<div id="printRoot" class="print-only" aria-hidden="true"></div>
 <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<nav class="bottombar" id="bottomBar" aria-label="下部操作">
+  <button type="button" class="btn sub" id="backBtn">◀ 戻る</button>
+</nav>
 <input type="file" id="photoIn" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
 <input type="file" id="picIn" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
 
@@ -143,8 +168,8 @@ a.btn,label.btn{text-decoration:none;cursor:pointer}
    控えは「ファイルに書き出す」で .json ファイルにし、「ファイルから読み込む」で戻す。
    外へ送る仕組みは一切ない（上の CSP でも通信を止めている）。 */
 (function(){
-  const COLS=["events","att","members","pics","config"];
-  const KEY="an_event_offline_v1", DBN="an_event_offline", ST="kv";
+  const COLS=["events","att","members","pics","config","memos"];
+  const KEY="event_app_ui_mock_v1", DBN="event_app_ui_mock", ST="kv";
   const MAX_IMPORT=30*1024*1024;            // 読み込むファイルは30MBまで
   let data=null, subs={}, saveTimer=null;
   COLS.forEach(c=>subs[c]=[]);
@@ -158,12 +183,17 @@ a.btn,label.btn{text-decoration:none;cursor:pointer}
     const names=["はなこ","いちろう","かずこ","しげる","みよ","まさる","はるえ","おさむ","ふみこ","まこと"];
     const members={};names.forEach((n,i)=>members["sm0"+i]={name:n,t:1794400000000+i});
     const events={
-      se1:ev({title:"秋のお茶会",time:"14:00〜16:00",place:"庵 和室",fee:"500円（お菓子代）",bring:"なし",cap:15,host:"庵の管理者",body:"抹茶と季節の和菓子を楽しみます。初めての方も歓迎です。",emoji:"🍵",c1:"#c9e4c5",c2:"#7fb77e",status:"公開"},-10,-11,-24),
-      se3:ev({title:"みんなで庭の手入れの会",time:"9:00〜11:00",place:"庵 庭",fee:"無料",bring:"軍手・飲み物",cap:0,capNote:"どなたでも歓迎",host:"庵の管理者",body:"落ち葉はきと冬じたく。終わったら甘酒をふるまいます。",emoji:"🍂",c1:"#e8d5b5",c2:"#b5651d",status:"公開"},3,1,-7),
-      se2:ev({title:"そば打ち体験",time:"10:00〜13:00",place:"庵 台所",fee:"1,000円（材料費）",bring:"エプロン・三角巾",cap:8,host:"しげる",body:"打ったそばをその場でいただきます。",emoji:"🍳",c1:"#f3e1c0",c2:"#d4a373",status:"公開"},5,2,-5),
-      se4:ev({title:"写真の鑑賞会",time:"13:30〜15:00",place:"庵 広間",fee:"無料",bring:"見せたい写真（スマホでも可）",cap:12,host:"はなこ",body:"旅行や孫の写真など、自由に持ち寄って話しましょう。",emoji:"📷",c1:"#d7e3fc",c2:"#8faadc",status:"公開"},11,8,-4),
-      se5:ev({title:"年忘れ お団子づくり",time:"10:00〜14:00",place:"庵 台所",fee:"300円",bring:"エプロン・持ち帰り用の容器",cap:30,host:"庵の管理者",body:"白玉だんごをみんなで丸めて、みたらしとあんこで味わいます。お子さん・お孫さんも歓迎。",emoji:"🍡",c1:"#fde2e4",c2:"#e5989b",status:"公開"},18,13,-14),
-      se6:ev({title:"盤上ゲームの集い",time:"13:00〜16:00",place:"庵 和室",fee:"無料",bring:"なし",cap:8,host:"まさる",body:"囲碁・将棋・オセロなど。初めての方も歓迎。道具は庵にあります。",emoji:"♟️",c1:"#e6e6e6",c2:"#9e9e9e",status:"確認待ち"},25,22,-2)
+      se1:ev({title:"秋のお茶会",time:"14:00〜16:00",place:"庵 和室",fee:"500",feeUnit:true,lecturer:"茶道 山田先生",bring:"なし",cap:15,host:"管理者A",body:"抹茶と季節の和菓子を楽しみます。初めての方も歓迎です。",emoji:"🍵",c1:"#c9e4c5",c2:"#7fb77e",status:"公開"},-10,-11,-24),
+      se3:ev({title:"みんなで庭の手入れの会",time:"9:00〜11:00",place:"庵 庭",fee:"0",feeUnit:true,lecturer:"",bring:"軍手・飲み物・着替えがあると安心です（作業後に甘酒あり）",cap:0,capNote:"どなたでも歓迎",host:"管理者B",body:"落ち葉はきと冬じたく。終わったら甘酒をふるまいます。",emoji:"🍂",c1:"#e8d5b5",c2:"#b5651d",status:"公開"},3,1,-7),
+      se2:ev({title:"そば打ち体験",time:"10:00〜13:00",place:"庵 台所",fee:"1000",feeUnit:true,lecturer:"そば打ち指導 田中",bring:"エプロン・三角巾・手拭い",cap:8,host:"しげる",body:"打ったそばをその場でいただきます。",emoji:"🍳",c1:"#f3e1c0",c2:"#d4a373",status:"公開"},5,2,-5),
+      se4:ev({title:"写真の鑑賞会",time:"13:30〜15:00",place:"庵 広間",fee:"0",feeUnit:true,lecturer:"",bring:"見せたい写真（スマホでも可）。印刷した写真があれば持参してください。",cap:12,host:"はなこ",body:"旅行や孫の写真など、自由に持ち寄って話しましょう。",emoji:"📷",c1:"#d7e3fc",c2:"#8faadc",status:"公開"},11,8,-4),
+      se5:ev({title:"年忘れ お団子づくり",time:"10:00〜14:00",place:"庵 台所",fee:"300",feeUnit:true,lecturer:"和菓子づくり 川村",bring:"エプロン・持ち帰り用の容器・お子さん連れの方は着替え",cap:30,host:"管理者C",body:"白玉だんごをみんなで丸めて、みたらしとあんこで味わいます。お子さん・お孫さんも歓迎。",emoji:"🍡",c1:"#fde2e4",c2:"#e5989b",status:"公開"},18,13,-14),
+      se6:ev({title:"盤上ゲームの集い",time:"13:00〜16:00",place:"庵 和室",fee:"0",feeUnit:true,lecturer:"",bring:"なし",cap:8,host:"まさる",body:"囲碁・将棋・オセロなど。初めての方も歓迎。道具は庵にあります。",emoji:"♟️",c1:"#e6e6e6",c2:"#9e9e9e",status:"確認待ち"},25,22,-2),
+      se7:ev({title:"春の茶会（先の予定）",time:"14:00〜16:00",place:"庵 和室",fee:"500",feeUnit:true,lecturer:"茶道 山田先生",bring:"なし",cap:12,host:"管理者A",body:"3か月先の表示／申込案内の確認用（試作スタブ）。",emoji:"🍵",c1:"#c9e4c5",c2:"#7fb77e",status:"公開"},100,95,-1)
+    };
+    const memos={
+      sm01:{address:"東京都○○区△△ 1-2-3",traits:"車椅子利用・入口スロープ希望",updated:"2025-11-01"},
+      sm02:{address:"千葉県□□市×× 4-5",traits:"アレルギー：そば",updated:"2026-01-15"}
     };
     const att={};
     const A=(ev,n,s,i)=>{att[ev+"__s"+i]={ev,n,s,late:false,t:1794400000000+i,sample:true}};
@@ -172,7 +202,7 @@ a.btn,label.btn{text-decoration:none;cursor:pointer}
     A("se3","はなこ","参加",10);A("se3","おさむ","参加",11);
     A("se4","まこと","参加",12);A("se4","はるえ","参加",13);A("se4","かずこ","参加",14);
     A("se5","いちろう","参加",15);
-    return {events,att,members,pics:{},config:{}};
+    return {events,att,members,pics:{},config:{},memos};
   }
 
   /* ---- スマホの中への保存（IndexedDB → だめなら localStorage → だめなら画面の中だけ） ---- */
@@ -234,7 +264,7 @@ a.btn,label.btn{text-decoration:none;cursor:pointer}
   const stamp=()=>{const x=new Date();return x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0")+"_"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")};
   OFF.exportFile=()=>{
     const body=JSON.stringify({app:"an_event",format:1,savedAt:new Date().toISOString(),data},null,0);
-    download(new Blob([body],{type:"application/json"}),"庵イベント_控え_"+stamp()+".json");
+    download(new Blob([body],{type:"application/json"}),"そしじ庵イベント_控え_"+stamp()+".json");
     OFF.lastExport=Date.now();OFF.dirty=false;persist();
     if(window.toast)toast("控えのファイルを書き出しました（ダウンロードの中にあります）");
     if(window.setBanner)setBanner();
@@ -283,7 +313,19 @@ a.btn,label.btn{text-decoration:none;cursor:pointer}
 "use strict";
 /* ===== 基本 ===== */
 const DOW = ["日","月","火","水","木","金","土"];
-const ADMIN = "庵の管理者";              // 管理者の名前（「主催」の一覧にだけ出る）
+const ADMIN_A = "管理者A";
+const ADMIN_B = "管理者B";
+const ADMIN_C = "管理者C";
+const MAKER = "制作担当";
+const ADMINS = [ADMIN_A, ADMIN_B, ADMIN_C];
+const STAFF = ADMINS.concat([MAKER]);
+function isAdminName(n){return ADMINS.includes(n)}
+function isStaffName(n){return STAFF.includes(n)}
+function roleOf(name){
+  if(name===MAKER) return "maker";
+  if(isAdminName(name)) return "admin";
+  return "member";
+}
 function startOfDay(x){return new Date(x.getFullYear(),x.getMonth(),x.getDate())}
 let TODAY = startOfDay(new Date());
 let me = null, mode = null;              // まだ選んでいない
@@ -378,7 +420,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
    書くときは、先に画面へ反映 → 保存 → 失敗したら元に戻す。 */
 const S={
   db:null, ready:false, owner:true, uid:null, slow:false, err:false, canWrite:true,
-  raw:{events:{},att:{},members:{},pics:{},config:{}},
+  raw:{events:{},att:{},members:{},pics:{},config:{},memos:{}},
   newId(col){return S.db?S.db.collection(col).doc().id:col[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,7)},
   set(col,id,data){return S._w(col,id,data,()=>S.db.collection(col).doc(id).set(data))},
   update(col,id,patch){const cur=S.raw[col][id];if(!cur)return Promise.resolve(false);return S._w(col,id,Object.assign({},cur,patch),()=>S.db.collection(col).doc(id).update(patch))},
@@ -443,7 +485,7 @@ function setBanner(){
   else if(!S.ready) t=S.slow?"データにまだつながりません。少し待つか、通信を確かめてください。":"読み込み中…";
   else if(!S.db) t="お試し表示：この画面では保存されません（閉じると消えます）。";
   else if(!S.canWrite) t="見るだけの状態です：参加の登録や書き込みはできません。";
-  else t="オフラインの見本：ネットにつながずに動きます。データはこのスマホの中だけにあり、ほかの人には見えません。";
+  else t="UI試作（オフライン）：見た目・操作感の確認用。サーバー実装なし。データはこの端末内のみ。";
   b.replaceChildren(el("b",{text:t}));
   if(window.__OFF&&S.ready&&S.db) b.append(offBar());
 }
@@ -458,13 +500,13 @@ async function init(){
   /* 管理者（庵の管理者）として操作できるのは、このページの持ち主だけ。なりすましと誤った一括削除を防ぐ */
   try{S.owner=user?(await user.isOwner())===true:false}catch(e){S.owner=false}
   try{if(user)S.uid=await user.id()}catch(e){}
-  const loaded={events:false,att:false,members:false,pics:false,config:false};
+  const loaded={events:false,att:false,members:false,pics:false,config:false,memos:false};
   const timer=setTimeout(()=>{if(!S.ready){S.slow=true;setBanner()}},10000);
-  for(const col of ["events","att","members","pics","config"]){
+  for(const col of ["events","att","members","pics","config","memos"]){
     db.collection(col).onSnapshot(snap=>{
       const m={};snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v==="object")m[d.id]=v});
       S.raw[col]=m;loaded[col]=true;
-      if(!S.ready&&loaded.events&&loaded.att&&loaded.members&&loaded.pics&&loaded.config){S.ready=true;S.slow=false;clearTimeout(timer);restoreMe();restoreDraft()}
+      if(!S.ready&&loaded.events&&loaded.att&&loaded.members&&loaded.pics&&loaded.config&&loaded.memos){S.ready=true;S.slow=false;clearTimeout(timer);restoreMe();restoreDraft()}
       setBanner();rebuild();
     },()=>{S.err=true;clearTimeout(timer);setBanner()});
   }
@@ -477,7 +519,13 @@ function buildEvent(id,v){
   const col=x=>(typeof x==="string"&&/^#[0-9a-fA-F]{6}$/.test(x))?x:null;
   const rawPhoto=(typeof v.photo==="string"&&v.photo.startsWith("data:image/jpeg;base64,")&&v.photo.length<300000)?v.photo:"";
   const changed=Array.isArray(v.changed)?v.changed.filter(x=>["日時","場所","参加費","持ち物"].includes(x)):[];
-  return {id,title,date,deadline,time:clean(v.time,20),place:clean(v.place,30),fee:clean(v.fee,30)||"無料",bring:clean(v.bring,40)||"なし",
+  const feeRaw=clean(v.fee,40); let feeDisp=feeRaw||"無料";
+  if(v.feeUnit===true||/^[\d,]+$/.test(feeRaw)){
+    const n=feeRaw.replace(/,/g,"");
+    feeDisp=(n===""||n==="0")?"無料":(Number(n).toLocaleString("ja-JP")+"円");
+  }else if(feeRaw&&!feeRaw.includes("円")&&feeRaw!=="無料"){feeDisp=feeRaw+"円"}
+  return {id,title,date,deadline,time:clean(v.time,20),place:clean(v.place,30),fee:feeDisp,feeRaw:feeRaw,feeUnit:v.feeUnit===true,
+    lecturer:clean(v.lecturer,40),bring:clean(v.bring,200,true)||"なし",
     cap:(Number.isInteger(v.cap)&&v.cap>0&&v.cap<=999)?v.cap:null,capNote:clean(v.capNote,30),
     host:clean(v.host,20)||"（不明）",body:clean(v.body,400,true),link:clean(v.link,300),
     emoji:clean(v.emoji,4)||DEF_ILL[0],c1:col(v.c1)||DEF_ILL[2],c2:col(v.c2)||DEF_ILL[3],
@@ -490,7 +538,7 @@ function buildEvent(id,v){
 function rebuild(){
   const seen=new Set();
   MEMBERS=Object.entries(S.raw.members).map(([id,v])=>({id,name:clean(v&&v.name,20),t:+(v&&v.t)||0}))
-    .filter(m=>m.name&&m.name!==ADMIN).sort((a,b)=>a.t-b.t||a.name.localeCompare(b.name,"ja"))
+    .filter(m=>m.name&&!isStaffName(m.name)).sort((a,b)=>a.name.localeCompare(b.name,"ja"))
     .filter(m=>!seen.has(m.name)&&seen.add(m.name));
   const map={};events=[];
   for(const [id,v] of Object.entries(S.raw.events)){const e=v&&buildEvent(id,v);if(e){events.push(e);map[id]=e}}
@@ -500,7 +548,7 @@ function rebuild(){
   }
   events.forEach(e=>e.att.sort((a,b)=>a.t-b.t));
   events.sort((a,b)=>a.date-b.date||a.title.localeCompare(b.title,"ja"));
-  if(S.ready&&me&&me.role!=="admin"&&!MEMBERS.some(m=>m.name===me.name)){me=null;saveMe()} // 名前が消されたら選び直し
+  if(S.ready&&me&&!isStaffName(me.name)&&!MEMBERS.some(m=>m.name===me.name)){me=null;saveMe()} // 加入者名が消されたら選び直し（管理者・制作は対象外）
   requestRender();
 }
 function byId(id){return events.find(e=>e.id===id)}
@@ -516,15 +564,98 @@ function going(ev){return ev.att.filter(a=>a.s==="参加")}
 function isPending(ev){return ev.status==="確認待ち"}
 function isReturned(ev){return ev.status==="差し戻し"}
 function isLive(ev){return !isPending(ev)&&!isReturned(ev)}
-function adminMode(){return mode==="主催"&&me.role==="admin"}
+function adminMode(){return mode==="主催"&&(me.role==="admin"||me.role==="maker")}
+function canSeeMemos(){return me&&(me.role==="admin"||me.role==="maker")}
+function isMaker(){return me&&me.role==="maker"}
 function visible(ev){return isLive(ev)||ev.host===me.name||adminMode()}   // 公開前は本人と管理者だけ
-function mayEdit(ev){return me.role==="admin"||me.name===ev.host||S.owner}   // 立場を問わず「直す権利」があるか
+function mayEdit(ev){return me.role==="admin"||me.role==="maker"||me.name===ev.host||S.owner}   // 立場を問わず「直す権利」があるか
 function canEdit(ev){return mode==="主催"&&mayEdit(ev)}
 /* 「参加」の立場で自分が主催のイベントを見ているとき＝主催に切り替えれば直せる */
 function hostInJoin(ev){return mode==="参加"&&me.name===ev.host}
 function myStatus(ev){const a=ev.att.find(a=>a.n===me.name);return a?a.s:null}
 function isFull(ev){return ev.cap!=null&&going(ev).length>=ev.cap}
 function whenWhere(ev){return [jp(ev.date)+(ev.time?" "+ev.time:""),ev.place].filter(Boolean).join("　")}
+function formatFeePreview(raw){
+  const s=String(raw||"").trim();
+  if(!s) return "（例：500）円";
+  if(s==="0"||s==="無料") return "無料";
+  if(/円/.test(s)) return s;
+  if(/^[\d,]+$/.test(s)) return Number(s.replace(/,/g,"")).toLocaleString("ja-JP")+"円";
+  return s+"円";
+}
+function lineHandPostText(ev){
+  return ["【イベント公開のお知らせ】",ev.emoji+" "+ev.title,"",
+    "📅 "+jp(ev.date)+(ev.time?" "+ev.time:""),
+    ev.lecturer?"👤 講師："+ev.lecturer:"",
+    ev.place?"📍 "+ev.place:"",
+    "💴 "+ev.fee,
+    "✍️ 申込締切："+jp(ev.deadline),
+    "","グループLINEへ管理者が手で投稿してください（自動送信はありません）。"
+  ].filter(Boolean).join("\n");
+}
+function monthsAhead(dt){return dayDiff(dt,TODAY)>=90}
+function stubUrls(){
+  return {
+    browse:"https://example.pages.dev/view?stub=browse",
+    member:"https://example.pages.dev/m?stub=member"
+  };
+}
+function qrStubEl(kind,url){
+  const box=el("div",{class:"qrbox","aria-label":kind+"のQR（試作）"});
+  box.append(el("span",{style:"background:#fff;color:#111;padding:6px;line-height:1.3;white-space:pre-line",text:kind+"\nQR試作"}));
+  return el("div",{class:"qritem"},box,
+    el("div",{class:"meta",style:"margin-top:8px;overflow-wrap:anywhere;font-size:.75rem",text:url}));
+}
+function buildQrSheetDom(){
+  const u=stubUrls();
+  return el("div",{class:"print-sheet"},
+    el("h2",{style:"text-align:center;border:0;margin:0 0 8px",text:"そしじ庵 イベント"}),
+    el("p",{style:"text-align:center;margin:0 0 12px",text:"QRから Safari で開く（ホーム画面への追加は案内しません）"}),
+    el("div",{class:"qrwrap"},qrStubEl("閲覧用",u.browse),qrStubEl("会員用",u.member)),
+    el("p",{class:"meta",text:"閲覧用：告知・カレンダーの閲覧（非LINE可）。会員用：加入済みの方が参加操作。"}),
+    el("p",{class:"meta",text:"URLは試作スタブです。本番は Cloudflare のHTTPSに差し替えます。"}));
+}
+function openQrPrintSheet(){
+  modal([el("h3",{text:"QR印刷シート（試作）"}),
+    buildQrSheetDom(),
+    el("div",{class:"btns no-print"},
+      el("button",{class:"btn",style:"flex:1",text:"印刷する",onclick:()=>{
+        const pr=document.getElementById("printRoot");
+        pr.replaceChildren(buildQrSheetDom());
+        window.print();
+      }}),
+      el("button",{class:"btn sub",style:"flex:1",text:"◀ 戻る",onclick:closeModal}))]);
+}
+function joinByAdminPanel(){
+  if(!adminMode()) return null;
+  const inp=el("input",{class:"t",maxlength:"20",placeholder:"加入する方の表示名",autocomplete:"off","aria-label":"加入する名前"});
+  const note=el("div",{class:"note",text:"製品方針：閲覧は非LINEでも可。加入（会員化）は管理者／制作が処理します。登録後、その方は名前リストから選べます（初回自己名の確定文言B3は未決のためスタブ）。"});
+  return el("div",{class:"card ops-card"},
+    el("h3",{text:"👤 加入者を登録（管理者・制作）"}),
+    el("p",{class:"meta",text:"電話や窓口で受けた方などを、名前のみで加入者レコードに載せます。一般の自由登録は使いません。"}),
+    note,
+    el("label",{class:"f",text:"名前（あいうえお順の名簿に入ります）"},inp),
+    el("button",{class:"btn wide",style:"margin-top:8px",text:"この名前で加入処理する",onclick:async()=>{
+      const r=normName(inp.value);if(!r.ok){toast(r.msg);return}
+      const v=r.name;
+      if(isStaffName(v)){toast("その名前は予約名です");return}
+      if(MEMBERS.some(m=>m.name===v)){toast("「"+v+"」は既に加入者です");return}
+      if(await S.set("members",S.newId("members"),{name:v,t:Date.now(),joinedBy:me.name,joinedAt:iso(TODAY)})){
+        toast("「"+v+"」さんを加入者として登録しました");inp.value="";
+      }
+    }}),
+    el("button",{class:"btn sub wide",style:"margin-top:8px",text:"📄 QR印刷シートを開く",onclick:openQrPrintSheet}));
+}
+function showLineHandPost(ev){
+  if(!ev){closeModal();return}
+  const ta=el("textarea",{class:"t",style:"min-height:200px","aria-label":"LINE手投稿の文面"});ta.value=lineHandPostText(ev);
+  modal([el("h3",{text:"LINEグループへ手投稿"}),
+    el("div",{class:"line-copy",text:"無料枠運用：Messaging APIの自動送信は使いません。下の文をコピーして、管理者がグループへ貼り付けてください。"}),
+    ta,
+    el("button",{class:"btn wide",style:"margin-top:8px",text:"文面をコピー",onclick:()=>copyText(ta)}),
+    el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"◀ 戻る",onclick:closeModal}))]);
+}
+
 function capText(cap){return cap==null?"人数制限なし":"定員 "+cap+"人"}
 
 function stage(ev){
@@ -606,6 +737,7 @@ function badges(ev){
   const st=stage(ev), s=myStatus(ev);
   return el("div",{},
     el("span",{class:"badge "+st.cls,text:st.label}),
+    monthsAhead(ev.date)?el("span",{class:"badge b-amber",text:"3か月先（案内スタブ）"}):null,
     s==="参加"?el("span",{class:"badge b-ai",text:"あなたは参加予定"}):null,
     el("span",{class:"badge b-gray",text:"参加 "+going(ev).length+"／"+capText(ev.cap)}));
 }
@@ -613,7 +745,9 @@ function detail(ev){
   ev=byId(ev.id);if(!ev){closeModal();return}
   const st=stage(ev), id=ev.id, parts=[
     el("img",{src:ev.photo,alt:ev.title+"の写真",style:"width:100%;border-radius:12px"}),
-    el("h3",{text:ev.title}),badges(ev),
+    el("h3",{text:ev.title}),
+    ev.lecturer?el("div",{class:"lecturer",text:"講師："+ev.lecturer}):null,
+    badges(ev),
     ev.canceled&&ev.cancelNote?el("div",{class:"warn",text:"中止の理由："+ev.cancelNote}):null,
     isReturned(ev)&&ev.returnNote?el("div",{class:"warn",text:"管理者より："+ev.returnNote}):null,
     el("p",{},el("b",{text:"日時　"}),jp(ev.date)+" "+ev.time),
@@ -631,7 +765,7 @@ function detail(ev){
   if(adminMode()&&st.k==="pending") parts.push(
     el("div",{class:"note",text:"管理者の確認：内容とリンクの行き先を確かめてから公開してください。"}),
     el("div",{class:"btns"},
-      el("button",{class:"btn green",style:"flex:1",text:"✅ 公開する",onclick:async()=>{closeModal();if(await S.update("events",id,{status:"公開",posted:iso(TODAY)}))toast("「"+ev.title+"」を公開しました")}}),
+      el("button",{class:"btn green",style:"flex:1",text:"✅ 公開する",onclick:async()=>{if(await S.update("events",id,{status:"公開",posted:iso(TODAY)})){toast("「"+ev.title+"」を公開しました");showLineHandPost(byId(id)||ev)}}}),
       el("button",{class:"btn red",style:"flex:1",text:"↩️ 差し戻す",onclick:()=>askReason("差し戻しますか？","直してほしい点（主催者に伝わります）","差し戻す",async r=>{if(await S.update("events",id,{status:"差し戻し",returnNote:r}))toast("差し戻しました。主催者の画面にお知らせが出ます")})})));
   if(hostInJoin(ev)&&!canEdit(ev)) parts.push(el("div",{class:"btns"},
     el("button",{class:"btn sub wide",text:"✏️ 内容を直す（「主催」に切り替えます）",onclick:()=>startEdit(ev)})));
@@ -644,7 +778,7 @@ function detail(ev){
     if(isLive(ev)) parts.push(el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"👥 このイベントの参加者集計へ",onclick:()=>{closeModal();tab=3;render();setTimeout(()=>{const c=document.getElementById("ev-"+id);if(c)c.scrollIntoView({block:"start"})},0)}})));
   }
   if(isLive(ev)) parts.push(el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"📋 コピーして新しいイベントを作る",onclick:()=>copyFrom(ev)})));
-  parts.push(el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"閉じる",onclick:closeModal})));
+  parts.push(el("div",{class:"btns"},el("button",{class:"btn sub wide",text:"◀ 戻る",onclick:closeModal})));
   modal(parts);
 }
 /* 理由を書いて確かめる小さな画面（中止・差し戻しで使う） */
@@ -670,6 +804,8 @@ function notices(){
   for(const ev of events){
     if(!visible(ev)) continue;
     const st=stage(ev), mine=ev.host===me.name, toDl=dayDiff(ev.deadline,TODAY);
+    if(monthsAhead(ev.date)&&(canEdit(ev)||adminMode())&&isLive(ev)&&!ev.canceled)
+      box.append(el("div",{class:"notice amber"},"📅 3か月先の予定：「"+ev.title+"」（"+jp(ev.date)+"）— 表示／申込可の案内スタブ（編集者向け通知の想定。可視フィルタの詳細は未決C2） ",nb("詳しく",()=>detail(ev))));
     if(st.k==="pending"){
       if(adminMode()) box.append(el("div",{class:"notice red"},"🔎 管理者のあなたへ：「"+ev.title+"」（主催 "+ev.host+"さん）が確認待ちです ",nb("内容を確かめる",()=>detail(ev))));
       else if(mine) box.append(el("div",{class:"notice amber",text:"⏳ 「"+ev.title+"」は管理者の確認待ちです。公開されると皆さんに見えるようになります"}));
@@ -712,7 +848,7 @@ function evPics(id){
 }
 function igCfg(){
   const v=(S.raw.config&&S.raw.config.ig)||{}, url=clean(v.url,200), lk=checkLink(url);
-  return {tags:clean(v.tags,300)||"#〇〇〇庵 #イベント",closing:clean(v.closing,200,true)||"お申込みは、グループLINEのアプリからどうぞ。",url:lk.ok&&!lk.empty?url:""};
+  return {tags:clean(v.tags,300)||"#そしじ庵 #イベント",closing:clean(v.closing,200,true)||"お申込みは、このイベントアプリからどうぞ。",url:lk.ok&&!lk.empty?url:""};
 }
 /* 写真をのせられる人：参加した人・主催者・管理者。当日から */
 function canAddPic(ev){return isLive(ev)&&!ev.canceled&&dayDiff(ev.date,TODAY)<=0&&(myStatus(ev)==="参加"||canEdit(ev)||me.name===ev.host||adminMode())}
@@ -838,7 +974,7 @@ async function igNoticeImage(ev){
   x.font="48px "+F;x.fillStyle="#333";
   if(ev.place){x.fillText("📍 "+wrapLines(x,ev.place,W-180,1)[0],60,y+10);y+=74}
   x.fillText("✍️ 締切 "+jp(ev.deadline),60,y+10);
-  x.font="bold 40px "+F;x.fillStyle=ev.c2||"#8faadc";x.textAlign="right";x.fillText("〇〇〇庵",W-50,H-40);
+  x.font="bold 40px "+F;x.fillStyle=ev.c2||"#8faadc";x.textAlign="right";x.fillText("そしじ庵",W-50,H-40);
   const out=c.toDataURL("image/jpeg",.9);c.width=c.height=0;return out;
 }
 /* --- 文のコピー・画像の保存 --- */
@@ -873,11 +1009,11 @@ function composeStickers(ev,kind){
   }else{
     L.push({k:"title",name:"イベント名",text:(SPECIAL_ILL[ev.emoji]?"":ev.emoji+" ")+ev.title,on:true,x:.5,y:.11,sz:1.15,st:0});
     L.push({k:"date",name:"日にち・時間",text:"📅 "+jp(ev.date)+t,on:true,x:.5,y:.74,sz:.85,st:0});
-    L.push({k:"place",name:"場所",text:"📍 "+(ev.place||"〇〇〇庵"),on:!!ev.place,x:.5,y:.82,sz:.75,st:0});
+    L.push({k:"place",name:"場所",text:"📍 "+(ev.place||"そしじ庵"),on:!!ev.place,x:.5,y:.82,sz:.75,st:0});
     L.push({k:"fee",name:"参加費",text:"💴 "+(ev.fee||"無料"),on:false,x:.25,y:.9,sz:.7,st:0});
     L.push({k:"dl",name:"締切",text:"✍️ 締切 "+jp(ev.deadline),on:true,x:.5,y:.9,sz:.7,st:1});
   }
-  L.push({k:"brand",name:"庵の名前",text:"〇〇〇庵",on:true,x:.84,y:.965,sz:.6,st:2});
+  L.push({k:"brand",name:"庵の名前",text:"そしじ庵",on:true,x:.84,y:.965,sz:.6,st:2});
   L.push({k:"free",name:"自由な文字",text:"ひとこと",on:false,x:.5,y:.45,sz:.8,st:0});
   return L;
 }
@@ -1080,6 +1216,7 @@ function tab1(){
   const y=calMonth.getFullYear(), m=calMonth.getMonth(), evs0=events.filter(visible);
   const root=el("section",{},el("h2",{text:y+"年"+(m+1)+"月"}));
   root.append(el("button",{class:"btn big-add",text:"＋ イベントを追加する",onclick:()=>{tab=4;render();scrollTo(0,0)}}));
+  if(adminMode()) root.append(el("button",{class:"btn sub wide",style:"margin-bottom:8px",text:"📄 QR印刷シート（試作）",onclick:openQrPrintSheet}));
   const igu=igCfg().url;
   if(igu) root.append(el("a",{class:"btn sub wide",href:igu,target:"_blank",rel:"noopener noreferrer",style:"margin-bottom:8px"},"📷 庵のインスタを見る"));
   root.append(el("div",{class:"cal-head"},
@@ -1097,13 +1234,13 @@ function tab1(){
       String(dd),evs.length?el("span",{class:"dot",text:"●"+evs.length}):null));
   }
   root.append(g);
-  /* 日を選んでいないときは「昨日から2週間（今日＋14日まで）」を日付順に出す */
-  const wFrom=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()-1), wTo=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+14);
-  const show=calSel?evs0.filter(e=>sameDay(e.date,calSel)):evs0.filter(e=>{const d=dayDiff(e.date,TODAY);return d>=-1&&d<=14}).sort((a,b)=>a.date-b.date);
-  root.append(el("h2",{text:calSel?jp(calSel)+"の予定":"昨日から2週間の予定"}));
-  if(!calSel) root.append(el("p",{class:"meta",text:jp(wFrom)+" 〜 "+jp(wTo)}));
+  /* 日を選んでいないときは「直近4週間」を日付順に出す（月グリッドは維持） */
+  const wFrom=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()), wTo=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+27);
+  const show=calSel?evs0.filter(e=>sameDay(e.date,calSel)):evs0.filter(e=>{const d=dayDiff(e.date,TODAY);return d>=0&&d<=27}).sort((a,b)=>a.date-b.date);
+  root.append(el("h2",{text:calSel?jp(calSel)+"の予定":"直近4週間の予定"}));
+  if(!calSel) root.append(el("p",{class:"meta",text:jp(wFrom)+" 〜 "+jp(wTo)+"（月表示の下に4週分の一覧）"}));
   if(!show.length) root.append(el("p",{text:"予定はありません。"}));
-  for(const ev of show) root.append(el("div",{class:"card"+(isNew(ev)?" new":"")},newTag(ev),el("h3",{text:ev.title}),el("div",{class:"meta",text:whenWhere(ev)}),badges(ev),actionBtns(ev)));
+  for(const ev of show) root.append(el("div",{class:"card"+(isNew(ev)?" new":"")},newTag(ev),el("h3",{text:ev.title}),ev.lecturer?el("div",{class:"lecturer",text:"講師："+ev.lecturer}):null,el("div",{class:"meta",text:whenWhere(ev)}),el("div",{class:"meta",text:"参加費 "+ev.fee}),badges(ev),actionBtns(ev)));
   return root;
 }
 
@@ -1118,7 +1255,8 @@ function tab2(){
   list.forEach(ev=>sl.append(el("article",{class:"slide"+(isNew(ev)?" new":"")},newTag(ev),
     el("img",{class:"ph",src:ev.photo,alt:ev.title+"の写真"}),
     el("div",{class:"body"},el("div",{class:"meta",text:"お知らせ日 "+jp(ev.posted)}),el("h3",{text:ev.title}),
-      el("div",{class:"meta",text:whenWhere(ev)}),el("p",{class:"pre",text:ev.body}),badges(ev),linkBox(ev.link),actionBtns(ev)))));
+      ev.lecturer?el("div",{class:"lecturer",text:"講師："+ev.lecturer}):null,
+      el("div",{class:"meta",text:whenWhere(ev)}),el("div",{class:"meta",text:"参加費 "+ev.fee+"　／　持ち物 "+ev.bring}),el("p",{class:"pre",text:ev.body}),badges(ev),linkBox(ev.link),actionBtns(ev)))));
   const label=()=>(slideIdx+1)+" ／ "+list.length+" 枚目";
   const dots=el("div",{class:"dots",text:label()});
   const go=n=>{slideIdx=Math.max(0,Math.min(list.length-1,n));sl.scrollTo({left:(sl.clientWidth+12)*slideIdx,behavior:"smooth"});dots.textContent=label()};
@@ -1132,7 +1270,7 @@ function tab2(){
 function warnOver(id){const ev=byId(id);if(ev&&ev.cap!=null&&going(ev).length>ev.cap)toast("定員（"+ev.cap+"人）を超えています。定員を増やすか、人数を確かめてください")}
 function tab3(){
   const root=el("section",{},el("h2",{text:"参加者の集計"}));
-  root.append(el("p",{class:"meta",text:"名前は、このページを開ける人みんなに見えます。主催者と管理者は人数や名前を直せます。"}));
+  root.append(el("p",{class:"meta",text:"名前は、このページを開ける人みんなに見えます。主催者と管理者は参加↔キャンセルを切り替えられます（名簿から消す操作はありません）。"}));
   const list=events.filter(visible);
   if(!list.length) root.append(el("p",{text:"イベントはまだありません。"}));
   for(const ev of list){
@@ -1149,9 +1287,7 @@ function tab3(){
       const tr=el("div",{class:"arow"},el("span",{class:"an",text:a.n}),
         el("span",{},el("span",{class:"badge "+(a.s==="参加"?"b-green":a.late?"b-red":"b-gray"),text:a.s+(a.s==="キャンセル"&&a.late?"（締切後）":"")})));
       if(editable) tr.append(el("span",{class:"ab"},
-        el("button",{class:"btn sub",style:"min-height:44px;padding:4px 10px",text:a.s==="参加"?"キャンセルに":"参加に戻す",onclick:async()=>{if(await attSet(id,a.n,a.s==="参加"?"キャンセル":"参加",false))warnOver(id)}}),
-        el("button",{class:"btn red",style:"min-height:44px;padding:4px 10px;margin-left:4px","aria-label":a.n+"を名簿から消す",text:"消す",
-          onclick:()=>askSure("名簿から消しますか？",[a.n+"さん（"+ev.title+"）","消すと記録が残りません。来られなくなった方は「キャンセルに」を使うと記録が残ります。"],"消す",()=>S.del("att",a.id))})));
+        el("button",{class:"btn sub",style:"min-height:44px;padding:4px 10px",text:a.s==="参加"?"キャンセルに":"参加に戻す",onclick:async()=>{if(await attSet(id,a.n,a.s==="参加"?"キャンセル":"参加",false))warnOver(id)}})));
       tb.append(tr);
     });
     card.append(tb);
@@ -1181,10 +1317,49 @@ function tab3(){
     }
     root.append(card);
   }
-  if(adminMode()) root.append(igSettings(),adminTools());
+  if(adminMode()) root.append(joinByAdminPanel(),memoPanel(),igSettings(),adminTools());
   return root;
 }
 /* ===== テスト運用の道具：一括削除（管理者だけ） ===== */
+let memoPickId="";
+function memoPanel(){
+  if(!canSeeMemos()) return null;
+  const box=el("div",{class:"card memo-box"},
+    el("h3",{text:"📝 記録メモ（管理者・制作のみ）"}),
+    el("p",{class:"meta",text:"登録名ごとにメモは1枚。名前を選ぶと、その方のメモだけ開いて編集します。制作担当はローンチ前まで代理で触れます。"}),
+    el("div",{class:"note",text:"自動削除：記録メモ最終更新から14か月後の月末に、加入者（member）レコードのみ削除。参加履歴・写真・host参照は残します（カスケードしません）。"}));
+  if(!MEMBERS.length){
+    box.append(el("p",{class:"meta",text:"会員がいません。"}));
+    return box;
+  }
+  if(!MEMBERS.some(m=>m.id===memoPickId)) memoPickId="";
+  const sel=el("select",{class:"t","aria-label":"メモを開く名前（あいうえお順）"},
+    el("option",{value:"",text:"名前を選ぶ（あいうえお順）"}),
+    ...MEMBERS.map(m=>el("option",{value:m.id,text:m.name})));
+  sel.value=memoPickId;
+  const sheet=el("div",{id:"memoSheet"});
+  function paintSheet(){
+    sheet.replaceChildren();
+    const m=MEMBERS.find(x=>x.id===memoPickId);
+    if(!m){sheet.append(el("p",{class:"meta",text:"上のリストから名前を選ぶと、その方のメモが1枚だけ開きます。"}));return}
+    const cur=(S.raw.memos&&S.raw.memos[m.id])||{};
+    const addr=el("input",{class:"t",maxlength:"80",placeholder:"住所"});addr.value=clean(cur.address,80);
+    const tr=el("textarea",{class:"t",maxlength:"200",placeholder:"特性メモ"});tr.value=clean(cur.traits,200,true);
+    const upd=el("div",{class:"meta",text:cur.updated?"最終更新："+cur.updated:"未記入"});
+    sheet.append(
+      el("div",{style:"font-weight:700;margin-top:10px;font-size:1.05rem",text:m.name+"さんの記録メモ"}),
+      el("label",{class:"f",text:"住所"},addr),
+      el("label",{class:"f",text:"特性メモ"},tr),upd,
+      el("button",{class:"btn wide",style:"margin-top:8px",text:"このメモを保存",onclick:async()=>{
+        const payload={address:clean(addr.value,80),traits:clean(tr.value,200,true),updated:iso(TODAY)};
+        if(await S.set("memos",m.id,payload))toast(m.name+"さんの記録メモを保存しました");
+      }}));
+  }
+  sel.addEventListener("change",()=>{memoPickId=sel.value;paintSheet()});
+  box.append(el("label",{class:"f",text:"名前を選ぶ"},sel),sheet);
+  paintSheet();
+  return box;
+}
 function adminTools(){
   const nE=Object.keys(S.raw.events).length, nA=Object.keys(S.raw.att).length, nM=Object.keys(S.raw.members).length, nP=Object.keys(S.raw.pics||{}).length;
   const colJobs=cols=>{const j=[];cols.forEach(c=>Object.keys(S.raw[c]).forEach(id=>j.push([c,id])));return j};
@@ -1219,26 +1394,26 @@ async function wipe(jobs){
 }
 
 /* ===== タブ4：募集の画面（見本と作成・修正） ===== */
-function emptyDraft(){return {title:"",date:"",time:"",place:"",fee:"",bring:"",cap:"10",capNone:false,capNote:"",deadline:"",body:"",link:"",photo:"",emoji:DEF_ILL[0],c1:DEF_ILL[2],c2:DEF_ILL[3]}}
+function emptyDraft(){return {title:"",date:"",time:"",place:"",fee:"",lecturer:"",bring:"",cap:"10",capNone:false,capNote:"",deadline:"",body:"",link:"",photo:"",emoji:DEF_ILL[0],c1:DEF_ILL[2],c2:DEF_ILL[3]}}
 let draft=emptyDraft(), editingId=null, saving=false;
 /* 書きかけを、その人のスマホに覚えておく（写真えらびの途中で画面が開き直されても消えないように） */
-function saveDraft(){try{localStorage.setItem("an_draft",JSON.stringify({d:draft,e:editingId,t:Date.now()}))}catch(e){}}
-function resetDraft(){draft=emptyDraft();editingId=null;photoSrc=null;photoNote="";try{localStorage.removeItem("an_draft")}catch(e){}}
+function saveDraft(){try{localStorage.setItem("event_mock_draft",JSON.stringify({d:draft,e:editingId,t:Date.now()}))}catch(e){}}
+function resetDraft(){draft=emptyDraft();editingId=null;photoSrc=null;photoNote="";try{localStorage.removeItem("event_mock_draft")}catch(e){}}
 function restoreDraft(){
   try{
-    const v=JSON.parse(localStorage.getItem("an_draft")||"null");
+    const v=JSON.parse(localStorage.getItem("event_mock_draft")||"null");
     if(v&&v.d&&typeof v.d==="object"&&Date.now()-(+v.t||0)<24*3600*1000){
       const d=emptyDraft();
       for(const k in d){if(k==="capNone")d[k]=v.d[k]===true;else if(typeof v.d[k]==="string")d[k]=v.d[k].slice(0,k==="photo"?300000:400)}
       if(d.photo&&!d.photo.startsWith("data:image/jpeg;base64,"))d.photo="";
       draft=d;editingId=typeof v.e==="string"?v.e:null;
     }
-    const t=JSON.parse(localStorage.getItem("an_tab")||"null");
+    const t=JSON.parse(localStorage.getItem("event_mock_tab")||"null");
     if(t&&[1,2,3,4].includes(t.tab)&&Date.now()-(+t.t||0)<15*60*1000)tab=t.tab;
   }catch(e){}
 }
 let savedTab=0;
-function saveTab(){if(savedTab===tab)return;savedTab=tab;try{localStorage.setItem("an_tab",JSON.stringify({tab:tab,t:Date.now()}))}catch(e){}}
+function saveTab(){if(savedTab===tab)return;savedTab=tab;try{localStorage.setItem("event_mock_tab",JSON.stringify({tab:tab,t:Date.now()}))}catch(e){}}
 
 /* ===== 絵と写真 ===== */
 let photoSrc=null, photoPos=.5, photoRot=0, photoNote="", picHolder=null, curDrawPv=null, picHelpOpen=false;
@@ -1348,16 +1523,28 @@ function picParts(){
 /* 直す画面を開く前にいた場所（戻るボタン用） */
 let editFrom=null;
 function goBack(){
+  if(document.getElementById("modalBg").classList.contains("on")){closeModal();return}
+  if(tab===4&&editingId!=null){
+    resetDraft();
+    const f=editFrom;editFrom=null;
+    tab=(f&&f.tab>=1&&f.tab<=3)?f.tab:1;render();scrollTo(0,0);return;
+  }
   const f=editFrom;editFrom=null;
-  tab=(f&&f.tab>=1&&f.tab<=3)?f.tab:1;render();
-  const c=f&&tab===3?document.getElementById("ev-"+f.id):null;
-  if(c)c.scrollIntoView({block:"start"});else scrollTo(0,0);
+  if(f){
+    tab=(f.tab>=1&&f.tab<=3)?f.tab:1;render();
+    const c=tab===3?document.getElementById("ev-"+f.id):null;
+    if(c)c.scrollIntoView({block:"start"});else scrollTo(0,0);
+    return;
+  }
+  if(tab!==1){tab=1;render();scrollTo(0,0);return}
+  toast("いちばん上の画面です（「閉じる」は保留中のため、戻るのみ）");
 }
+document.getElementById("backBtn").addEventListener("click",goBack);
 /* 過去のイベントをコピーして、新しいイベントの下書きにする（開催日と締切日は入れ直す） */
 function copyFrom(ev){
   ev=byId(ev.id);if(!ev)return;
   photoSrc=null;photoNote="";editingId=null;editFrom=null;
-  draft=Object.assign(emptyDraft(),{title:ev.title,time:ev.time,place:ev.place,fee:ev.fee,bring:ev.bring,cap:ev.cap==null?"10":String(ev.cap),capNone:ev.cap==null,capNote:ev.capNote,body:ev.body,link:ev.link,photo:ev.rawPhoto,emoji:ev.emoji,c1:ev.c1,c2:ev.c2});
+  draft=Object.assign(emptyDraft(),{title:ev.title,time:ev.time,place:ev.place,fee:(ev.feeRaw!=null?ev.feeRaw:String(ev.fee||"").replace(/円.*/,"")).replace(/^無料$/,"0"),lecturer:ev.lecturer||"",bring:ev.bring,cap:ev.cap==null?"10":String(ev.cap),capNone:ev.cap==null,capNote:ev.capNote,body:ev.body,link:ev.link,photo:ev.rawPhoto,emoji:ev.emoji,c1:ev.c1,c2:ev.c2});
   saveDraft();closeModal();tab=4;render();scrollTo(0,0);
   toast("コピーしました。開催日と締切日を入れてください");
 }
@@ -1374,7 +1561,7 @@ function startEdit(ev){
   ev=byId(ev.id);if(!ev)return;
   editFrom={tab:tab,id:ev.id};
   editingId=ev.id;if(mode!=="主催"){mode="主催";saveMe()}
-  draft={title:ev.title,date:iso(ev.date),time:ev.time,place:ev.place,fee:ev.fee,bring:ev.bring,cap:ev.cap==null?"10":String(ev.cap),capNone:ev.cap==null,capNote:ev.capNote,deadline:iso(ev.deadline),body:ev.body,link:ev.link,photo:ev.rawPhoto,emoji:ev.emoji,c1:ev.c1,c2:ev.c2};
+  draft={title:ev.title,date:iso(ev.date),time:ev.time,place:ev.place,fee:(ev.feeRaw!=null?ev.feeRaw:String(ev.fee||"").replace(/円.*/,"")).replace(/^無料$/,"0"),lecturer:ev.lecturer||"",bring:ev.bring,cap:ev.cap==null?"10":String(ev.cap),capNone:ev.cap==null,capNote:ev.capNote,deadline:iso(ev.deadline),body:ev.body,link:ev.link,photo:ev.rawPhoto,emoji:ev.emoji,c1:ev.c1,c2:ev.c2};
   photoSrc=null;photoNote="";saveDraft();
   closeModal();tab=4;render();scrollTo(0,0);
 }
@@ -1385,10 +1572,11 @@ function tab4(){
   if(editing) root.append(el("div",{class:"notice amber"},"✏️ 「"+editing.title+"」を直しています ",
     el("button",{class:"btn sub",style:"min-height:44px;margin-left:6px",text:"◀ 直さずに戻る",onclick:()=>{resetDraft();goBack()}})));
   else root.append(el("button",{class:"btn sub wide",text:"📋 過去のイベントをコピーして作る",onclick:pickCopy}));
-  root.append(el("p",{class:"meta",text:"下に入力すると、見本の画面がそのまま変わります。だれでも主催者になれます。参加者が作ったイベントは、管理者が確かめてから公開されます。"}));
+  root.append(el("p",{class:"meta",text:"イベント告知のお知らせ作成画面です。一般会員も下書き入力者になれます。会員の告知は管理者A/B/Cの確認後に公開されます（管理者・制作は即公開）。"}));
   const pv=el("div",{class:"preview"}), err=el("div",{class:"err",role:"alert"});
   function field(key,label,opt){
-    const inp=opt&&opt.area?el("textarea",{class:"t",maxlength:"400"}):el("input",{class:"t",type:(opt&&opt.type)||"text",maxlength:(opt&&opt.max)||"60",placeholder:(opt&&opt.ph)||""});
+    const mx=(opt&&opt.max)||(opt&&opt.area?"400":"60");
+    const inp=opt&&opt.area?el("textarea",{class:"t",maxlength:String(mx),placeholder:(opt&&opt.ph)||""}):el("input",{class:"t",type:(opt&&opt.type)||"text",maxlength:String(mx),placeholder:(opt&&opt.ph)||""});
     inp.value=draft[key];
     inp.addEventListener("input",()=>{draft[key]=inp.value;drawPv();saveDraft()});
     return el("label",{class:"f"},label,opt&&opt.req?el("span",{class:"req",text:"必須"}):null,opt&&opt.small?el("small",{text:"　"+opt.small}):null,inp);
@@ -1401,9 +1589,10 @@ function tab4(){
       el("div",{class:"meta",text:"▼ 参加者にはこう見えます"}),
       el("img",{src:draft.photo||art(draft.c1,draft.c2,draft.emoji),alt:"",style:"width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px"}),
       el("h3",{text:draft.title||"（イベント名）"}),
+      draft.lecturer?el("div",{class:"lecturer",text:"講師："+draft.lecturer}):null,
       el("p",{},el("b",{text:"日時　"}),(dd?jp(dd):"（日にち）")+" "+draft.time),
       el("p",{},el("b",{text:"場所　"}),draft.place||"（場所）"),
-      el("p",{},el("b",{text:"参加費　"}),draft.fee||"（例：無料）"),
+      el("p",{},el("b",{text:"参加費　"}),formatFeePreview(draft.fee)),
       el("p",{},el("b",{text:"持ち物　"}),draft.bring||"（例：なし）"),
       el("p",{},el("b",{text:"定員　"}),(draft.capNone?"人数制限なし":(draft.cap||"?")+"人")+(draft.capNote?"（"+draft.capNote+"）":"")+"　",el("b",{text:"締切　"}),dl?jp(dl):"（締切日）"),
       el("p",{},el("b",{text:"主催　"}),(editing?editing.host:me.name)+"さん"),
@@ -1414,13 +1603,14 @@ function tab4(){
   }
   root.append(pv,
     el("div",{class:"card"},
-      field("title","イベント名",{ph:"例：秋のお茶会",max:"30",req:true}),
+      field("title","イベント名（お知らせ表示）",{ph:"例：秋のお茶会",max:"30",req:true,small:"イベント告知のお知らせ作成・表示に置く名前です"}),
       photoBlock,
+      field("lecturer","講師",{ph:"例：茶道 山田先生（なければ空欄）",max:"40",small:"空欄なら表示しません"}),
       field("date","開催日",{type:"date",req:true}),
       field("time","時間",{ph:"例：14:00〜16:00",max:"20"}),
       field("place","場所",{ph:"例：庵 和室",max:"30"}),
-      field("fee","参加費",{ph:"例：500円",max:"30"}),
-      field("bring","持ち物",{ph:"例：なし",max:"40"}),
+      field("fee","参加費（円）",{ph:"例：500（数字のみ・0は無料）",max:"20",small:"表示時に「円」を付けます。0または空は無料"}),
+      field("bring","持ち物",{ph:"例：エプロン・三角巾・飲み物",max:"200",area:true,small:"長さは柔軟（長文可）"}),
       (()=>{const capF=field("cap","定員（人）",{type:"number"}), ci=capF.querySelector("input");ci.min="1";ci.max="999";
         /* 人数制限なしの時は、数字の代わりに「ー」を出す（入れた数字は残しておき、外すと戻る） */
         const showCap=()=>{if(draft.capNone){ci.type="text";ci.value="ー";ci.disabled=true}else{ci.type="number";ci.value=draft.cap||"";ci.disabled=false}};showCap();
@@ -1453,9 +1643,11 @@ async function publish(err){
   if((!editing||+dl!==+editing.deadline)&&dayDiff(dl,TODAY)<0){err.textContent="締切日が過ぎています";return}
   if(editing&&!draft.capNone&&capN<going(editing).length){err.textContent="定員は、いまの参加人数（"+going(editing).length+"人）以上にしてください";return}
   const link=clean(draft.link,300), lk=checkLink(link);if(!lk.ok){err.textContent=lk.msg;return}
-  const f={title:clean(draft.title,30),date:iso(dt),time:clean(draft.time,20),place:clean(draft.place,30),fee:clean(draft.fee,30)||"無料",bring:clean(draft.bring,40)||"なし",
+  const feeClean=clean(draft.fee,20).replace(/[円,\s]/g,"");
+  const f={title:clean(draft.title,30),date:iso(dt),time:clean(draft.time,20),place:clean(draft.place,30),
+    fee:feeClean||"0",feeUnit:true,lecturer:clean(draft.lecturer,40),bring:clean(draft.bring,200,true)||"なし",
     cap:draft.capNone?0:capN,capNote:clean(draft.capNote,30),deadline:iso(dl),body:clean(draft.body,400,true),link:link,photo:draft.photo||"",emoji:clean(draft.emoji,4)||DEF_ILL[0],c1:draft.c1,c2:draft.c2};
-  const isAdmin=me.role==="admin";
+  const isAdmin=me.role==="admin"||me.role==="maker";
   err.textContent="";saving=true;
   try{
     if(editing){
@@ -1478,6 +1670,7 @@ async function publish(err){
       const data=Object.assign(f,{host:me.name,posted:iso(TODAY),status:isAdmin?"公開":"確認待ち",canceled:false,cancelNote:"",returnNote:""});
       if(!await S.set("events",S.newId("events"),data)) return;
       toast(isAdmin?"告知しました":"受け付けました。管理者が確かめてから公開されます");
+      if(monthsAhead(dt)&&(isAdmin||me.role==="member")) toast("3か月先の予定です（編集者向け案内スタブの対象）");
       tab=2;slideIdx=0;
     }
     resetDraft();render();scrollTo(0,0);
@@ -1502,23 +1695,28 @@ function render(){
 
 /* ===== 立場の選択（二段構え・選ぶまで先へ進めないガード）と、名前の自主登録 ===== */
 const who=document.getElementById("who"), modeSel=document.getElementById("mode");
-function namesFor(m){const ns=MEMBERS.map(x=>x.name);return m==="主催"&&S.owner?[ADMIN].concat(ns):ns}
-function saveMe(){try{localStorage.setItem("an_me",JSON.stringify({mode:mode,name:me?me.name:""}))}catch(e){}}
+function namesFor(m){const ns=MEMBERS.map(x=>x.name).slice().sort((a,b)=>a.localeCompare(b,"ja"));return m==="主催"&&S.owner?STAFF.concat(ns):ns}
+function saveMe(){try{localStorage.setItem("event_mock_me",JSON.stringify({mode:mode,name:me?me.name:""}))}catch(e){}}
 function restoreMe(){
-  try{const v=JSON.parse(localStorage.getItem("an_me")||"null");
+  try{const v=JSON.parse(localStorage.getItem("event_mock_me")||"null");
     if(v&&(v.mode==="参加"||v.mode==="主催")){mode=v.mode;
-      const ns=(v.mode==="主催"&&S.owner?[ADMIN]:[]).concat(Object.values(S.raw.members).map(x=>clean(x&&x.name,20)));
-      if(typeof v.name==="string"&&v.name&&ns.includes(v.name)) me={name:v.name,role:v.name===ADMIN?"admin":"member"}}
+      const ns=(v.mode==="主催"&&S.owner?STAFF:[]).concat(Object.values(S.raw.members).map(x=>clean(x&&x.name,20)));
+      if(typeof v.name==="string"&&v.name&&ns.includes(v.name)) me={name:v.name,role:roleOf(v.name)}}
   }catch(e){}
 }
 function setMode(m){mode=m;if(me&&!(m&&namesFor(m).includes(me.name)))me=null;saveMe();render()}
-function setMe(name){if(name===ADMIN&&!S.owner)return;me={name:name,role:name===ADMIN?"admin":"member"};saveMe();toast("立場：「"+mode+"／"+name+"」で始めます");render();scrollTo(0,0)}
+function setMe(name){if(isStaffName(name)&&!S.owner)return;me={name:name,role:roleOf(name)};saveMe();toast("立場：「"+mode+"／"+name+"」（"+({admin:"管理者",maker:"制作",member:"会員"}[roleOf(name)]||"")+"）で始めます");render();scrollTo(0,0)}
 function syncHeader(){
   modeSel.value=mode||"";
   who.replaceChildren(el("option",{value:"",text:mode?"名前を選ぶ":"先に立場を選ぶ"}));
   who.disabled=!mode||!S.ready;
-  if(mode) namesFor(mode).forEach(n=>who.append(el("option",{value:n,text:n})));
+  if(mode) namesFor(mode).forEach(n=>{
+    const label=isAdminName(n)?n+"（管理者）":n===MAKER?n+"（制作・全代理）":n;
+    who.append(el("option",{value:n,text:label}));
+  });
   who.value=me?me.name:"";
+  const bar=document.getElementById("bottomBar");
+  if(bar) bar.style.display=(!S.ready||!mode||!me)?"none":"flex";
 }
 modeSel.addEventListener("change",()=>setMode(modeSel.value||null));
 who.addEventListener("change",()=>{if(who.value===""){me=null;saveMe();render()}else setMe(who.value)});
@@ -1527,8 +1725,8 @@ async function registerName(raw){
   const r=normName(raw);
   if(!r.ok){toast(r.msg);return}
   const v=r.name;
-  if(v===ADMIN){toast("その名前は登録できません");return}
-  if(MEMBERS.some(m=>m.name===v)){toast("「"+v+"」は、すでに登録されています。他の方と被らないように登録して下さい（ご本人なら上の名前のボタンを押してください）");return}
+  if(isStaffName(v)){toast("その名前は登録できません（管理者・制作の予約名です）");return}
+  if(MEMBERS.some(m=>m.name===v)){toast("「"+v+"」は、すでに登録されています。他の方と被らないように登録して下さい（ご本人なら上のリストから選んでください）");return}
   if(await S.set("members",S.newId("members"),{name:v,t:Date.now()})) setMe(v);
 }
 function gate(){
@@ -1541,22 +1739,27 @@ function gate(){
   if(!mode) c2.append(el("p",{class:"meta",text:"①で立場を選ぶと、名前が出ます。"}));
   else{
     const ns=namesFor(mode);
-    if(!MEMBERS.length) c2.append(el("p",{class:"meta",text:"まだ名前の登録がありません。下の欄で登録してください。"}));
-    const g=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"});
-    ns.forEach(n=>g.append(el("button",{class:"btn sub",style:"overflow-wrap:anywhere",onclick:()=>setMe(n)},n)));
-    const inp=el("input",{class:"t",maxlength:"20",placeholder:"お名前",autocomplete:"off","aria-label":"登録する名前"});
-    c2.append(g,
-      el("label",{class:"f"},"自分の名前を登録する",el("small",{text:"　他の方と被らないように登録して下さい"}),inp),
-      el("button",{class:"btn wide",style:"margin-top:6px",text:"登録して始める",onclick:()=>registerName(inp.value)}));
+    if(!MEMBERS.length&&mode==="参加") c2.append(el("p",{class:"meta",text:"まだ名前の登録がありません。下の欄で登録してください。"}));
+    const pick=el("select",{class:"t","aria-label":"名前（あいうえお順）"},
+      el("option",{value:"",text:ns.length?"名前を選ぶ（あいうえお順）":"選べる名前がありません"}));
+    ns.forEach(n=>{
+      const label=isAdminName(n)?n+"（管理者）":n===MAKER?n+"（制作・全代理）":n;
+      pick.append(el("option",{value:n,text:label}));
+    });
+    c2.append(
+      el("label",{class:"f"},"登録済みの名前から選ぶ",el("small",{text:"　あいうえお順のリストです"}),pick),
+      el("button",{class:"btn wide",style:"margin-top:6px",text:"この名前で始める",onclick:()=>{if(!pick.value){toast("名前を選んでください");return}setMe(pick.value)}}));
+    c2.append(el("div",{class:"note",style:"margin-top:12px",text:"新しい加入は管理者／制作が「加入者を登録」で処理します（製品方針）。見本の自由登録は使いません。初回自己名の画面文面は未決（B3）です。"}));
+    if(mode==="主催") c2.append(el("p",{class:"meta",text:"主催で入ったあと、集計タブから加入処理とQR印刷ができます。"}));
     if(MEMBERS.length){
       const rows=el("div",{});
       MEMBERS.forEach(m=>rows.append(el("div",{class:"arow"},el("span",{class:"an",text:m.name}),
         el("span",{class:"ab"},el("button",{class:"btn red",style:"min-height:44px;padding:4px 12px","aria-label":m.name+"の登録を消す",text:"消す",
           onclick:()=>askSure("名前の登録を消しますか？",[m.name+"さん","これまでの参加の記録は残ります。同じ名前をもう一度登録すれば、続きから使えます。"],"消す",()=>S.del("members",m.id))})))));
-      c2.append(el("details",{style:"margin-top:12px"},el("summary",{style:"font-weight:700;min-height:44px",text:"名前の登録を消す"}),rows));
+      c2.append(el("details",{style:"margin-top:12px"},el("summary",{style:"font-weight:700;min-height:44px",text:"名前の登録を消す（あいうえお順）"}),rows));
     }
   }
-  box.append(c2,el("p",{class:"meta",text:"立場と名前の両方を選ぶまで、イベントの画面は開きません。名前はだれでも登録・削除できます。"}));
+  box.append(c2,el("p",{class:"meta",text:"立場と名前の両方を選ぶまで先に進めません。身分は名前のみ。加入は管理者／制作処理。主催では管理者A/B/C・制作担当を選べます。一般会員も下書き入力者になれます。"}));
   return box;
 }
 
@@ -1568,9 +1771,9 @@ function applyFs(save){
   fsNow.textContent=FS[fsLevel].t;
   fsDown.disabled=fsLevel===0;fsUp.disabled=fsLevel===FS.length-1;
   fsDown.style.opacity=fsDown.disabled?.4:1;fsUp.style.opacity=fsUp.disabled?.4:1;
-  if(save){try{localStorage.setItem("an_fs",String(fsLevel))}catch(e){}}
+  if(save){try{localStorage.setItem("event_mock_fs",String(fsLevel))}catch(e){}}
 }
-try{const v=parseInt(localStorage.getItem("an_fs"),10);if(v>=0&&v<FS.length)fsLevel=v}catch(e){}
+try{const v=parseInt(localStorage.getItem("event_mock_fs"),10);if(v>=0&&v<FS.length)fsLevel=v}catch(e){}
 fsDown.addEventListener("click",()=>{if(fsLevel>0){fsLevel--;applyFs(true)}});
 fsUp.addEventListener("click",()=>{if(fsLevel<FS.length-1){fsLevel++;applyFs(true)}});
 applyFs(false);
