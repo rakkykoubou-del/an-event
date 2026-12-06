@@ -96,8 +96,19 @@ export function canManageMemos(role) {
   return role === "admin" || role === "maker";
 }
 
-export function canProxyAttendance(role) {
+/** 参加（going）代行: 管理者／制作代行 */
+export function canProxyGoing(role) {
   return role === "admin" || role === "maker";
+}
+
+/** キャンセル代行: 入力者／管理者／制作代行（確定） */
+export function canProxyCancel(role) {
+  return role === "editor" || role === "admin" || role === "maker";
+}
+
+/** いずれかの代行 UI を出せるか */
+export function canProxyAttendance(role) {
+  return canProxyGoing(role) || canProxyCancel(role);
 }
 
 export function canEditEvents(role) {
@@ -313,7 +324,7 @@ export async function clearAdminSlot(db, slot, opts = {}) {
         `INSERT OR IGNORE INTO members (id, name, role, created_at, updated_at)
          VALUES (?, ?, 'admin', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`
       )
-      .bind(pid, `（仮）管理者${s}`)
+      .bind(pid, s === 1 ? "A" : s === 2 ? "B" : "C")
       .run();
     await db
       .prepare(

@@ -19,9 +19,9 @@
     attendance: {},
     events: [],
     slots: [
-      { slot: 1, member_id: "ph-1", name: "（仮）管理者1" },
-      { slot: 2, member_id: "ph-2", name: "（仮）管理者2" },
-      { slot: 3, member_id: "ph-3", name: "（仮）管理者3" },
+      { slot: 1, member_id: "ph-1", name: "A" },
+      { slot: 2, member_id: "ph-2", name: "B" },
+      { slot: 3, member_id: "ph-3", name: "C" },
     ],
     maker_enabled: "1",
     pass: {
@@ -76,11 +76,16 @@
   }
 
   function caps(role) {
+    const proxyGoing = role === "admin" || role === "maker";
+    const proxyCancel =
+      role === "editor" || role === "admin" || role === "maker";
     return {
       browse: true,
       editEvents: role === "editor" || role === "admin" || role === "maker",
       memos: role === "admin" || role === "maker",
-      proxyAttendance: role === "admin" || role === "maker",
+      proxyAttendance: proxyGoing || proxyCancel,
+      proxyGoing,
+      proxyCancel,
       manageAdmins: role === "admin" || role === "maker",
     };
   }
@@ -207,7 +212,7 @@
       const s = mockDb.slots.find((x) => x.slot === Number(body.slot));
       if (s) {
         s.member_id = "ph-" + s.slot;
-        s.name = "（仮）管理者" + s.slot;
+        s.name = s.slot === 1 ? "A" : s.slot === 2 ? "B" : "C";
       }
       return { ok: true, slot: Number(body.slot) };
     }
@@ -233,23 +238,37 @@
     if (path === "/api/policy") {
       return {
         ok: true,
-        provisional: true,
+        provisional: false,
+        confirmed: true,
         policy: {
-          version: "2026-12-06-v1",
-          admins: { mode: "maker_preregister", slots: 3, replaceableInSettings: true },
+          version: "2026-12-06-confirmed-v1",
+          confirmedAt: "2026-12-06",
+          admins: {
+            mode: "maker_preregister_abc",
+            slots: 3,
+            placeholderNames: ["A", "B", "C"],
+            replaceableInSettings: true,
+          },
           editor: {
             canDraftEdit: true,
             canPublish: false,
             canManageMemos: false,
             canDeleteMembers: false,
+            canProxyCancel: true,
           },
-          attendanceProxy: { modes: ["going", "canceled"], operators: ["admin", "maker"] },
+          attendanceProxy: {
+            modes: ["going", "canceled"],
+            goingRoles: ["admin", "maker"],
+            cancelRoles: ["editor", "admin", "maker"],
+          },
           inactivity: {
-            basis: "last_active_at",
-            touchOn: ["login", "attendance", "app_open"],
+            basis: "memo_updated_at",
+            fallback: "members.created_at",
+            note: "記録メモの updated_at。メモ未作成なら members.created_at",
+            touchOn: ["memo_update"],
             months: 14,
             batchSize: 20,
-            pendingUserConfirm: true,
+            pendingUserConfirm: false,
           },
           join: {
             headline: "ご参加ありがとうございます。",
@@ -268,9 +287,14 @@
             mode: "semi",
             apiPostEnabled: false,
             captionCopy: true,
-            reusePhotoUi: true,
+            noticeReusesEventPhotos: true,
+            reportSeparateUpload: true,
           },
-          line: { connected: false, stubOnly: true },
+          line: {
+            connected: false,
+            stubOnly: true,
+            note: "公式アカウント未取得のため本番 push なし（スタブ継続）",
+          },
           makerEnabled: mockDb.maker_enabled !== "0",
         },
       };
@@ -722,6 +746,22 @@
       return { ok: true, stub: true, kind, status: "draft", caption, hashtags: tags };
     }
 
+    if (path === "/api/instagram/media" && method === "PUT") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      return {
+        ok: true,
+        stub: true,
+        kind: body.kind === "report" ? "report" : "notice",
+        event_id: body.event_id,
+        stored: Array.isArray(body.refs) ? body.refs.length : 0,
+        apiPostEnabled: false,
+      };
+    }
+
     return { ok: false, error: "not_found", path, stub: true };
   }
 
@@ -833,6 +873,12 @@
       request("/api/events" + (filter ? "?filter=" + encodeURIComponent(filter) : "")),
     listReminders: () => request("/api/reminders"),
     qrConfig: () => request("/api/qr/config"),
+    saveIgMedia: (payload) =>
+      request("/api/instagram/media", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      }),
     draftEvent: (payload) =>
       request("/api/events/draft", {
         method: "POST",

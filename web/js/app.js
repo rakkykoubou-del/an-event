@@ -388,8 +388,8 @@
   function attendanceProxyCard() {
     if (!session.capabilities.proxyAttendance) {
       return stubCard("集計", [
-        "参加登録は管理者が代行します。",
-        "管理者／制作代行でログインすると、名前選択＋参加／キャンセルが出ます。",
+        "参加登録は代行です（自己参加は主経路にしません）。",
+        "参加代行は管理者／制作代行。キャンセル代行は入力者も可。",
       ]);
     }
     const eventIn = el("input", {
@@ -407,11 +407,20 @@
       "aria-label": "新しい名前",
       autocomplete: "off",
     });
+    const statusKids = [];
+    if (session.capabilities.proxyGoing) {
+      statusKids.push(el("option", { value: "going", text: "参加" }));
+    }
+    if (session.capabilities.proxyCancel !== false) {
+      statusKids.push(el("option", { value: "canceled", text: "キャンセル" }));
+    }
+    if (!statusKids.length) {
+      statusKids.push(el("option", { value: "canceled", text: "キャンセル" }));
+    }
     const statusSel = el(
       "select",
       { class: "t", "aria-label": "参加状態" },
-      el("option", { value: "going", text: "参加" }),
-      el("option", { value: "canceled", text: "キャンセル" })
+      ...statusKids
     );
     window.AnApi.listMembers().then((r) => {
       (r.members || [])
@@ -448,10 +457,12 @@
     return el(
       "div",
       { class: "card" },
-      el("h3", { text: "参加代行（名前選択＋参加／キャンセル）" }),
+      el("h3", { text: "参加／キャンセル代行" }),
       el("p", {
         class: "meta",
-        text: "仮決め: 管理者が操作。自己参加は主経路にしません。",
+        text: session.capabilities.proxyGoing
+          ? "参加は管理者／制作代行。キャンセルは入力者も可。自己参加は主経路にしません。"
+          : "入力者はキャンセル代行のみ可。参加代行は管理者／制作代行。",
       }),
       el("label", { class: "f", text: "イベントID" }, eventIn),
       el("label", { class: "f", text: "お名前（名簿）" }, memberSel),
@@ -506,19 +517,105 @@
       class: "prebox",
       text: "下のボタンで告知／報告の文面を表示します。",
     });
+    const eventIdIn = el("input", {
+      class: "t",
+      placeholder: "イベントID（写真参照の保存用）",
+      "aria-label": "イベントID",
+    });
+    const noticeFile = el("input", {
+      class: "t",
+      type: "file",
+      accept: "image/*",
+      multiple: "multiple",
+      "aria-label": "告知用（既存写真欄）",
+    });
+    const reportFile = el("input", {
+      class: "t",
+      type: "file",
+      accept: "image/*",
+      multiple: "multiple",
+      "aria-label": "開催報告用（別枠）",
+    });
+    const reportList = el("ul", { class: "meta", id: "igReportList" });
+
+    async function saveMedia(kind, input, reuse) {
+      if (!eventIdIn.value.trim()) {
+        toast("写真を紐づけるイベントIDを入力してください");
+        return;
+      }
+      const files = Array.from(input.files || []);
+      const refs = files.map((f) => ({
+        name: f.name,
+        size: f.size,
+        type: f.type,
+        localOnly: true,
+      }));
+      try {
+        const r = await window.AnApi.saveIgMedia({
+          event_id: eventIdIn.value.trim(),
+          kind,
+          refs,
+          reuse_event_photos: reuse,
+        });
+        toast(
+          (kind === "report" ? "報告写真枠" : "告知写真欄") +
+            "に " +
+            (r.stored || 0) +
+            " 件の参照を保存（API投稿なし）"
+        );
+        if (kind === "report") {
+          reportList.replaceChildren(
+            ...refs.map((x) => el("li", { text: x.name + "（別枠・未アップロード実体）" }))
+          );
+          if (!refs.length) {
+            reportList.append(el("li", { text: "ファイル未選択（枠のみ更新可）" }));
+          }
+        }
+      } catch (err) {
+        toast(err.message || "保存失敗");
+      }
+    }
+
     return el(
       "div",
       { class: "card ig-card" },
       el("h3", { text: "📷 インスタ準自動（文面コピー＋写真欄）" }),
       el("p", {
         class: "meta",
-        text: "仮決め: API自動投稿はまだ。見本の写真欄を後続で流用予定。",
+        text: "API自動投稿はまだなし。告知写真は既存写真欄OK。開催報告は別アップロード枠。",
       }),
-      el("div", { class: "placeholder" },
-        el("strong", { text: "📷 当日の写真（流用枠）" }),
+      el("label", { class: "f", text: "イベントID" }, eventIdIn),
+      el(
+        "div",
+        { class: "placeholder" },
+        el("strong", { text: "告知用写真（既存写真欄を流用）" }),
         el("p", {
           class: "meta",
-          text: "ここに見本HTML相当の写真一覧／インスタ可フラグを接続します（今回は枠のみ）。",
+          text: "イベントの当日写真欄と同じ枠。参照メタのみ保存（D1にバイナリなし）。",
+        }),
+        noticeFile,
+        el("button", {
+          class: "btn sub wide",
+          type: "button",
+          text: "告知写真欄に参照を保存",
+          onclick: () => saveMedia("notice", noticeFile, true),
+        })
+      ),
+      el(
+        "div",
+        { class: "placeholder" },
+        el("strong", { text: "開催報告写真（告知とは別枠）" }),
+        el("p", {
+          class: "meta",
+          text: "報告専用のアップロード枠。告知写真とは混ぜません。",
+        }),
+        reportFile,
+        reportList,
+        el("button", {
+          class: "btn sub wide",
+          type: "button",
+          text: "報告写真枠に参照を保存",
+          onclick: () => saveMedia("report", reportFile, false),
         })
       ),
       el("div", { class: "btns" },
@@ -715,7 +812,7 @@
       el("h3", { text: "未利用の自動削除（試験）" }),
       el("p", {
         class: "meta",
-        text: "本番 Cron は日次。ここは短い閾値でのドライラン／本削除試験用。基準は last_active_at。",
+        text: "本番 Cron は日次。基準は記録メモ更新日（メモ未作成なら加入の created_at）。",
       }),
       el("label", { class: "f", text: "閾値（か月）" }, monthsIn),
       el(
@@ -1057,7 +1154,7 @@
       root.append(
         stubCard("募集入力", [
           "入力者／管理者／制作代行でログインすると使えます。",
-          "仮決め: 入力者は下書き／編集。公開承認は管理者のみ。",
+          "確定: 入力者は下書き／編集。公開・メモ・加入削除は管理者／制作代行。",
         ])
       );
     } else {
@@ -1130,7 +1227,7 @@
         )
       );
       if (session.capabilities.manageAdmins) {
-        const slotBox = el("div", { class: "card" }, el("h3", { text: "管理者3枠（仮登録→差し替え）" }));
+        const slotBox = el("div", { class: "card" }, el("h3", { text: "管理者3枠（A・B・C 仮登録→差し替え）" }));
         const slotList = el("div");
         const assignName = el("input", {
           class: "t",
@@ -1148,7 +1245,7 @@
         slotBox.append(
           el("p", {
             class: "meta",
-            text: "仮決め: 制作側が仮名で枠を埋め、ここで本番名に差し替えます。",
+            text: "確定: 仮登録表示名は A・B・C。ここで本番名に差し替えます。",
           }),
           slotList,
           el("label", { class: "f", text: "枠" }, assignSlot),
@@ -1200,7 +1297,7 @@
           el("h3", { text: "LINE接続設定枠（スタブ）" }),
           el("p", {
             class: "meta",
-            text: "仮決め: 公式未作成想定。channel / 公式名 / groupId の保存枠のみ。送信はスタブ継続。",
+            text: "確定: LINE公式未取得。接続枠のみ・本番 push なし（スタブ継続）。",
           })
         );
         const ch = el("input", { class: "t", placeholder: "チャネルID", "aria-label": "チャネルID" });

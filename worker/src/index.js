@@ -9,6 +9,8 @@ import {
   canEditEvents,
   canManageMemos,
   canProxyAttendance,
+  canProxyCancel,
+  canProxyGoing,
   claimAdminSlot,
   cleanName,
   clearAdminSlot,
@@ -291,7 +293,8 @@ async function sendInstagramStub(env, payload) {
 
 /**
  * 14か月（既定）未利用メンバーを少量バッチ削除。
- * 仮決め: last_active_at 基準。職員ロールは対象外。
+ * 確定: 記録メモ updated_at 基準。メモ未作成なら members.created_at。
+ * 職員ロールは対象外。
  * @param {Env} env
  * @param {{ months?: number, limit?: number, dryRun?: boolean }} opts
  */
@@ -299,6 +302,7 @@ async function purgeInactiveMembers(env, opts = {}) {
   const cfg = await configMap(env, [
     "purge_inactive_months",
     "purge_batch_size",
+    "inactivity_basis",
   ]);
   const months = Number(opts.months ?? cfg.purge_inactive_months ?? 14);
   const limit = Math.min(
@@ -306,13 +310,17 @@ async function purgeInactiveMembers(env, opts = {}) {
     Math.max(1, Number(opts.limit ?? cfg.purge_batch_size ?? 20))
   );
   const dryRun = Boolean(opts.dryRun);
-  // SQLite: datetime(COALESCE(last_active_at, created_at)) < datetime('now', '-14 months')
   const cutoffArg = `-${months} months`;
+  // inactivity_basis=memo_updated_at（確定）: COALESCE(memos.updated_at, members.created_at)
   const candidates = await env.DB.prepare(
-    `SELECT id, name, role, last_active_at, created_at FROM members
-     WHERE role = 'member'
-       AND datetime(COALESCE(last_active_at, created_at)) < datetime('now', ?)
-     ORDER BY COALESCE(last_active_at, created_at) ASC
+    `SELECT m.id, m.name, m.role, m.last_active_at, m.created_at,
+            mem.updated_at AS memo_updated_at,
+            COALESCE(mem.updated_at, m.created_at) AS inactivity_at
+     FROM members m
+     LEFT JOIN memos mem ON mem.member_id = m.id
+     WHERE m.role = 'member'
+       AND datetime(COALESCE(mem.updated_at, m.created_at)) < datetime('now', ?)
+     ORDER BY COALESCE(mem.updated_at, m.created_at) ASC
      LIMIT ?`
   )
     .bind(cutoffArg, limit)
@@ -360,7 +368,10 @@ async function purgeInactiveMembers(env, opts = {}) {
     candidates: list.map((m) => ({
       id: m.id,
       name: m.name,
-      last_active_at: m.last_active_at,
+      inactivity_at: m.inactivity_at,
+      memo_updated_at: m.memo_updated_at || null,
+      created_at: m.created_at,
+      basis: "memo_updated_at_or_created_at",
     })),
   };
 
@@ -435,6 +446,8 @@ async function handleApi(request, env) {
           editEvents: false,
           memos: false,
           proxyAttendance: false,
+          proxyGoing: false,
+          proxyCancel: false,
           manageAdmins: false,
         },
       });
@@ -453,6 +466,8 @@ async function handleApi(request, env) {
         editEvents: canEditEvents(user.role),
         memos: canManageMemos(user.role),
         proxyAttendance: canProxyAttendance(user.role),
+        proxyGoing: canProxyGoing(user.role),
+        proxyCancel: canProxyCancel(user.role),
         manageAdmins: user.role === "maker" || user.role === "admin",
       },
     });
@@ -526,8 +541,8 @@ async function handleApi(request, env) {
       member: { id: member.id, name: member.name, role: member.role },
       slot,
       provisional: {
-        note: "仮決め運用中。ユーザー回答で差し替え可",
-        adminBootstrap: "maker_preregister",
+        note: "運用方針はユーザー確定済み（2026-12-06）",
+        adminBootstrap: "maker_preregister_abc",
       },
     });
   }
@@ -576,7 +591,7 @@ async function handleApi(request, env) {
     return json(result);
   }
 
-  // 仮決めポリシー（フロント差し替え用に公開。秘密なし）
+  // 確定ポリシー（公開・秘密なし）
   if (path === "/api/policy" && request.method === "GET") {
     const cfg = await configMap(env, [
       "provisional_policy_version",
@@ -585,10 +600,14 @@ async function handleApi(request, env) {
       "editor_can_manage_memos",
       "editor_can_delete_members",
       "attendance_proxy_modes",
+      "attendance_proxy_going_roles",
+      "attendance_proxy_cancel_roles",
       "inactivity_basis",
       "inactivity_touch_on",
       "ig_mode",
       "ig_api_post_enabled",
+      "ig_notice_reuses_event_photos",
+      "ig_report_separate_upload",
       "line_connected",
       "line_channel_id",
       "line_official_account_name",
@@ -605,12 +624,15 @@ async function handleApi(request, env) {
     ]);
     return json({
       ok: true,
-      provisional: true,
+      provisional: false,
+      confirmed: true,
       policy: {
-        version: cfg.provisional_policy_version || "unset",
+        version: cfg.provisional_policy_version || "2026-12-06-confirmed-v1",
+        confirmedAt: "2026-12-06",
         admins: {
-          mode: cfg.admin_bootstrap_mode || "maker_preregister",
+          mode: cfg.admin_bootstrap_mode || "maker_preregister_abc",
           slots: 3,
+          placeholderNames: ["A", "B", "C"],
           replaceableInSettings: true,
         },
         editor: {
@@ -618,21 +640,27 @@ async function handleApi(request, env) {
           canPublish: cfg.editor_can_publish === "1",
           canManageMemos: cfg.editor_can_manage_memos === "1",
           canDeleteMembers: cfg.editor_can_delete_members === "1",
+          canProxyCancel: true,
         },
         attendanceProxy: {
           modes: String(cfg.attendance_proxy_modes || "going,canceled").split(
             ","
           ),
-          operators: ["admin", "maker"],
+          goingRoles: String(
+            cfg.attendance_proxy_going_roles || "admin,maker"
+          ).split(","),
+          cancelRoles: String(
+            cfg.attendance_proxy_cancel_roles || "editor,admin,maker"
+          ).split(","),
         },
         inactivity: {
-          basis: cfg.inactivity_basis || "last_active_at",
-          touchOn: String(
-            cfg.inactivity_touch_on || "login,attendance,app_open"
-          ).split(","),
+          basis: cfg.inactivity_basis || "memo_updated_at",
+          fallback: "members.created_at",
+          note: "記録メモの updated_at。メモ未作成なら members.created_at",
+          touchOn: String(cfg.inactivity_touch_on || "memo_update").split(","),
           months: Number(cfg.purge_inactive_months || 14),
           batchSize: Number(cfg.purge_batch_size || 20),
-          pendingUserConfirm: true,
+          pendingUserConfirm: false,
         },
         join: {
           headline: "ご参加ありがとうございます。",
@@ -651,14 +679,16 @@ async function handleApi(request, env) {
           mode: cfg.ig_mode || "semi",
           apiPostEnabled: cfg.ig_api_post_enabled === "1",
           captionCopy: true,
-          reusePhotoUi: true,
+          noticeReusesEventPhotos: cfg.ig_notice_reuses_event_photos !== "0",
+          reportSeparateUpload: cfg.ig_report_separate_upload !== "0",
         },
         line: {
           connected: cfg.line_connected === "1",
           channelId: cfg.line_channel_id || "",
           officialAccountName: cfg.line_official_account_name || "",
           groupIdSet: Boolean(cfg.line_group_id),
-          stubOnly: cfg.line_connected !== "1",
+          stubOnly: true,
+          note: "公式アカウント未取得のため本番 push なし（スタブ継続）",
         },
         makerEnabled: cfg.maker_enabled !== "0",
       },
@@ -1287,7 +1317,9 @@ async function handleApi(request, env) {
 
   // 参加代行
   if (path === "/api/attendance" && request.method === "POST") {
-    if (!canProxyAttendance(user.role)) return forbid("参加代行は管理者／制作代行のみ");
+    if (!canProxyAttendance(user.role)) {
+      return forbid("参加／キャンセル代行の権限がありません");
+    }
     const body = await readBody(request);
     const eventId = String(body.event_id || "");
     if (!eventId) return json({ ok: false, error: "event_id_required" }, 400);
@@ -1301,6 +1333,15 @@ async function handleApi(request, env) {
     const status = ["going", "canceled", "late_cancel"].includes(body.status)
       ? body.status
       : "going";
+    if (status === "going" && !canProxyGoing(user.role)) {
+      return forbid("参加代行は管理者／制作代行のみ（入力者はキャンセル可）");
+    }
+    if (
+      (status === "canceled" || status === "late_cancel") &&
+      !canProxyCancel(user.role)
+    ) {
+      return forbid("キャンセル代行の権限がありません");
+    }
     const now = new Date().toISOString();
     await env.DB.prepare(
       `INSERT INTO attendance (event_id, member_id, status, registered_by, note, created_at, updated_at)
@@ -1476,6 +1517,56 @@ async function handleApi(request, env) {
       mode: cfg.ig_mode || "semi",
       status: "draft",
       ...built,
+    });
+  }
+
+  // IG 写真参照の保存（バイナリなし）。告知=既存写真欄可、報告=別枠
+  if (path === "/api/instagram/media" && request.method === "PUT") {
+    if (!canManageMemos(user.role)) return forbid();
+    const body = await readBody(request);
+    const eventId = String(body.event_id || "");
+    if (!eventId) return json({ ok: false, error: "event_id_required" }, 400);
+    const ev = await env.DB.prepare("SELECT id FROM events WHERE id = ?")
+      .bind(eventId)
+      .first();
+    if (!ev) return json({ ok: false, error: "event_not_found" }, 404);
+    const kind = body.kind === "report" ? "report" : "notice";
+    const refs = Array.isArray(body.refs) ? body.refs : [];
+    const payload = JSON.stringify({
+      refs,
+      updated_at: new Date().toISOString(),
+      updated_by: user.member.id,
+      note:
+        kind === "notice"
+          ? "告知写真はイベント既存写真欄を流用可"
+          : "開催報告写真は告知と別枠",
+    });
+    if (kind === "report") {
+      await env.DB.prepare(
+        "UPDATE events SET ig_report_media_json = ?, updated_at = ? WHERE id = ?"
+      )
+        .bind(payload, new Date().toISOString(), eventId)
+        .run();
+    } else if (body.reuse_event_photos) {
+      await env.DB.prepare(
+        "UPDATE events SET event_photos_json = ?, ig_notice_media_json = ?, updated_at = ? WHERE id = ?"
+      )
+        .bind(payload, payload, new Date().toISOString(), eventId)
+        .run();
+    } else {
+      await env.DB.prepare(
+        "UPDATE events SET ig_notice_media_json = ?, updated_at = ? WHERE id = ?"
+      )
+        .bind(payload, new Date().toISOString(), eventId)
+        .run();
+    }
+    return json({
+      ok: true,
+      stub: true,
+      kind,
+      event_id: eventId,
+      stored: refs.length,
+      apiPostEnabled: false,
     });
   }
 

@@ -115,11 +115,11 @@ curl -sS -X POST http://127.0.0.1:8787/api/admin/purge-inactive \
 | ロール | 入り方 | できること |
 |---|---|---|
 | 閲覧 | なし | 告知閲覧 |
-| 入力者 | `EDITOR_PASSCODE` | 告知下書き／編集（公開承認は不可・仮決め） |
-| 管理者 | `ADMIN_PASSCODE`＋名前（最大3枠） | 公開承認・メモ・加入削除・参加代行・枠差し替え |
+| 入力者 | `EDITOR_PASSCODE` | 告知下書き／編集。キャンセル代行可。公開・メモ・加入削除は不可 |
+| 管理者 | `ADMIN_PASSCODE`＋名前（最大3枠・仮名A/B/C） | 公開承認・メモ・加入削除・参加／キャンセル代行・枠差し替え |
 | 制作代行 | `MAKER_PASSCODE` | 管理者相当。移管後に無効化可 |
 
-仮決めの一覧と差し替え方: [`docs/provisional-decisions.md`](docs/provisional-decisions.md) ／ `GET /api/policy`
+確定方針: [`docs/provisional-decisions.md`](docs/provisional-decisions.md) ／ `GET /api/policy`
 
 ## GitHub Pages デプロイ
 
@@ -157,7 +157,7 @@ npx wrangler secret put IG_ACCESS_TOKEN
 ### Cron
 
 `0 15 * * *`（UTC ≒ JST 翌0:00）で `purgeInactiveMembers` が動きます。  
-`role=member` かつ `COALESCE(last_active_at, created_at)` が **14か月**超の人を少量バッチ削除（メモ・出席も）。職員ロールは対象外。閾値は `config.purge_inactive_months` / 手動 API の `months` で試験可能。
+`role=member` かつ `COALESCE(memos.updated_at, members.created_at)` が **14か月**超の人を少量バッチ削除（メモ・出席も）。職員ロールは対象外。閾値は `config.purge_inactive_months` / 手動 API の `months` で試験可能。
 
 ## 将来の Instagram 自動／準自動投稿の拡張方針
 
