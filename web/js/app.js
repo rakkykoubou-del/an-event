@@ -18,6 +18,7 @@
   ];
 
   let tab = 1;
+  let tabStack = [];
   let fsLevel = 2;
   let health = null;
   let healthError = null;
@@ -53,10 +54,6 @@
   function applyFs(save) {
     document.documentElement.style.setProperty("--fs", FS[fsLevel].px + "px");
     $("fsNow").textContent = FS[fsLevel].t;
-    $("fsDown").disabled = fsLevel === 0;
-    $("fsUp").disabled = fsLevel === FS.length - 1;
-    $("fsDown").style.opacity = fsLevel === 0 ? 0.4 : 1;
-    $("fsUp").style.opacity = fsLevel === FS.length - 1 ? 0.4 : 1;
     if (save) {
       try {
         localStorage.setItem("an_fs", String(fsLevel));
@@ -220,8 +217,7 @@
       "div",
       { class: "btns" },
       el("button", {
-        class: "btn sub",
-        style: "flex:1",
+        class: "btn sub grow",
         text: "告知用文面",
         onclick: async () => {
           try {
@@ -237,8 +233,7 @@
         },
       }),
       el("button", {
-        class: "btn sub",
-        style: "flex:1",
+        class: "btn sub grow",
         text: "報告用文面",
         onclick: async () => {
           try {
@@ -255,8 +250,7 @@
       })
     );
     const copyBtn = el("button", {
-      class: "btn wide",
-      style: "margin-top:8px;background:#c13584;border-color:#c13584",
+      class: "btn wide ig",
       text: "表示中の文をコピー",
       onclick: () => {
         const t = out.textContent || "";
@@ -301,6 +295,14 @@
     return root;
   }
 
+  function setTab(n) {
+    const next = Number(n);
+    if (![1, 2, 3, 4].includes(next) || next === tab) return;
+    tabStack.push(tab);
+    tab = next;
+    render();
+  }
+
   function render() {
     const top = $("topnav");
     const main = $("main");
@@ -313,10 +315,7 @@
             "button",
             {
               "aria-current": tab === t.n ? "page" : "false",
-              onclick: () => {
-                tab = t.n;
-                render();
-              },
+              onclick: () => setTab(t.n),
             },
             el("span", { class: "ic", "aria-hidden": "true", text: t.ic }),
             t.t
@@ -337,8 +336,10 @@
   }
 
   function goBack() {
-    if (window.history.length > 1) {
-      window.history.back();
+    // 下段「戻る」はアプリ内タブ履歴のみ。history.back() だと QR／LINE から開いたときにアプリ外へ飛ぶため使わない。
+    if (tabStack.length) {
+      tab = tabStack.pop();
+      render();
       return;
     }
     toast("これ以上戻れません。下の「閉じる」で案内を見てください。");
@@ -348,10 +349,14 @@
     const tip =
       "LINE内ブラウザの場合は右上のメニューから閉じるか、トーク画面へ戻ってください。Safari の場合はタブを閉じてください。";
     toast(tip);
-    // 一部環境では window.close が効く
-    try {
-      window.close();
-    } catch (_) {}
+    // スクリプトが開いた窓だけ閉じられる。通常の QR／LINE 起動では効かないので呼ばない。
+  }
+
+  function applyFsButtons() {
+    $("fsDown").classList.toggle("is-disabled", fsLevel === 0);
+    $("fsUp").classList.toggle("is-disabled", fsLevel === FS.length - 1);
+    $("fsDown").disabled = fsLevel === 0;
+    $("fsUp").disabled = fsLevel === FS.length - 1;
   }
 
   async function boot() {
@@ -360,17 +365,20 @@
       if (v >= 0 && v < FS.length) fsLevel = v;
     } catch (_) {}
     applyFs(false);
+    applyFsButtons();
 
     $("fsDown").addEventListener("click", () => {
       if (fsLevel > 0) {
         fsLevel--;
         applyFs(true);
+        applyFsButtons();
       }
     });
     $("fsUp").addEventListener("click", () => {
       if (fsLevel < FS.length - 1) {
         fsLevel++;
         applyFs(true);
+        applyFsButtons();
       }
     });
     $("btnBack").addEventListener("click", goBack);

@@ -77,4 +77,9 @@ nav.toptabs button[aria-current="page"]{background:var(--ai);color:#fff}
 .ig-card{border-color:#c13584}
 .ig-card h3{color:#8a2a5b}
 .prebox{width:100%;min-height:160px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;margin-top:8px;white-space:pre-wrap;font-size:.9rem}
+.fs-group{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.foot-note{margin-top:18px}
+.btn.grow{flex:1}
+.btn.ig{margin-top:8px;background:#c13584;border-color:#c13584}
+.btn.is-disabled{opacity:.4}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
