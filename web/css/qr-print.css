@@ -1,0 +1,84 @@
+/* QR 印刷（画面＋A4） */
+.qr-page .sheet{
+  background:#fff;
+  border:2px solid var(--line);
+  border-radius:16px;
+  padding:28px 24px;
+  margin:16px 0 28px;
+  page-break-after:always;
+  break-after:page;
+}
+.qr-page .sheet h2{
+  border:0;
+  padding:0;
+  margin:0 0 6px;
+  font-size:1.6rem;
+  color:var(--ai);
+  text-align:center;
+}
+.qr-page .sheet .purpose{
+  text-align:center;
+  font-weight:800;
+  font-size:1.15rem;
+  margin:0 0 16px;
+}
+.qr-page .qr-box{
+  display:flex;
+  justify-content:center;
+  margin:12px 0 18px;
+}
+.qr-page .qr-box img,
+.qr-page .qr-box table{
+  width:min(70vw, 280px);
+  height:auto;
+}
+.qr-page .steps{
+  margin:0;
+  padding-left:1.2em;
+  font-size:1rem;
+  line-height:1.7;
+}
+.qr-page .url-line{
+  margin-top:14px;
+  padding:10px 12px;
+  background:var(--ai-weak);
+  border-radius:10px;
+  word-break:break-all;
+  font-size:.85rem;
+}
+.qr-page .sheet-foot{
+  margin-top:18px;
+  text-align:center;
+  color:var(--sub);
+  font-size:.85rem;
+}
+
+@media print{
+  body{
+    background:#fff !important;
+  }
+  .no-print,
+  .banner,
+  header.top,
+  .bottombar,
+  .toast,
+  .foot-note{
+    display:none !important;
+  }
+  .wrap{
+    max-width:none;
+    padding:0;
+    margin:0;
+  }
+  .qr-page .sheet{
+    border:0;
+    border-radius:0;
+    margin:0;
+    padding:18mm 16mm;
+    min-height:270mm;
+  }
+  .qr-page .qr-box img,
+  .qr-page .qr-box table{
+    width:90mm;
+  }
+}

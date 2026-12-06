@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="api-base" content="">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:* https://*.workers.dev; base-uri 'none'; form-action 'none'">
+<title>そしじ庵 初加入</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4e89'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='white'%3E庵%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="join-page">
+<div class="banner" id="banner" role="status">初加入</div>
+<header class="top">
+  <h1>そしじ庵 イベント</h1>
+  <p class="join-sub">受付・初加入</p>
+</header>
+<div class="wrap">
+  <main id="main"></main>
+  <p class="meta foot-note">ここではお名前の登録です。行事への参加やキャンセルは、あとからご自身で登録できます。困ったときは管理者にお手伝いいただけます。</p>
+  <p class="meta foot-note"><a href="index.html">イベント一覧へ</a></p>
+</div>
+<nav class="bottombar" aria-label="操作バー">
+  <a class="bb-link" href="index.html">◀ 一覧へ</a>
+  <button type="button" class="primary" id="btnClose">閉じる</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/api.js"></script>
+<script src="js/join.js"></script>
+</body>
+</html>
