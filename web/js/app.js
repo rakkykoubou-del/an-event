@@ -86,22 +86,50 @@
     $("fsUp").disabled = fsLevel === FS.length - 1;
   }
 
+  function isDemoEnv() {
+    return (
+      window.AnApi.usingMock() ||
+      (health && String(health.env || "") === "development")
+    );
+  }
+
   function syncBanner() {
     const b = $("banner");
     if (healthError) {
       b.className = "banner err";
-      b.textContent = "API に接続できません（骨格表示中）。" + healthError;
+      b.replaceChildren(
+        document.createTextNode("API に接続できません（骨格表示中）。" + healthError)
+      );
       return;
     }
     const who = session.member
       ? ROLE_LABEL[session.role] + "／" + session.member.name
       : ROLE_LABEL.viewer;
-    const mode = window.AnApi.usingMock()
-      ? "ローカルモック"
-      : (health && health.env) || "api";
     b.className = "banner ok";
-    b.textContent =
-      "いまの立場: " + who + "（" + mode + "）。閲覧はログイン不要です。";
+    b.replaceChildren();
+    b.append(
+      document.createTextNode("いまの立場: " + who + "。閲覧はログイン不要です。")
+    );
+    if (isDemoEnv()) {
+      b.append(
+        el("span", {
+          class: "demo-only",
+          text: window.AnApi.usingMock()
+            ? "【デモ帯】モックコード: editor-demo / admin-demo / maker-demo"
+            : "【デモ帯】開発用コード: editor-demo / admin-demo / maker-demo（本番では出しません）",
+        })
+      );
+    }
+  }
+
+  function makerPanel(title, ...kids) {
+    return el(
+      "div",
+      { class: "maker-panel" },
+      el("p", { class: "maker-label", text: "制作メモ（参加者の画面には混ぜません）" }),
+      title ? el("h3", { text: title }) : null,
+      ...kids
+    );
   }
 
   function syncHeaderAuth() {
@@ -266,7 +294,7 @@
       ev.body ? el("p", { class: "pre", style: "white-space:pre-wrap", text: ev.body }) : null,
       el("p", {
         class: "meta",
-        text: "参加／キャンセルは本人登録が基本です。管理者も変更できます。",
+        text: "ご自身で「参加する」「キャンセルする」を選べます。うまくいかないときは、管理者にお手伝いいただけます。",
       }),
       el("label", { class: "f", text: "お名前" }, nameIn),
       el(
@@ -296,37 +324,42 @@
     ];
     if (session.capabilities.proxyAttendance) {
       parts.push(
-        el("p", {
-          class: "meta",
-          text: session.capabilities.proxyGoing
-            ? "管理者／制作代行は下で代行変更もできます。"
-            : "入力者はキャンセル代行のみできます。",
-        }),
-        el(
-          "div",
-          { class: "btns" },
-          session.capabilities.proxyGoing
-            ? el("button", {
-                class: "btn sub",
-                style: "flex:1",
-                text: "代行で参加",
-                onclick: async () => {
-                  if (await registerAttendance(ev.id, nameIn.value, "going", true)) {
-                    closeModal();
-                  }
-                },
-              })
-            : null,
-          el("button", {
-            class: "btn sub",
-            style: "flex:1",
-            text: "代行でキャンセル",
-            onclick: async () => {
-              if (await registerAttendance(ev.id, nameIn.value, "canceled", true)) {
-                closeModal();
-              }
-            },
-          })
+        makerPanel(
+          "代わりの登録（管理者など）",
+          el("p", {
+            class: "meta",
+            text: session.capabilities.proxyGoing
+              ? "電話などで受けたお申し込みを、代わりに登録できます。"
+              : "キャンセルのお手伝いだけできます。参加の登録は管理者へ。",
+          }),
+          el(
+            "div",
+            { class: "btns" },
+            session.capabilities.proxyGoing
+              ? el("button", {
+                  class: "btn sub",
+                  style: "flex:1",
+                  text: "代わりに参加にする",
+                  onclick: async () => {
+                    if (await registerAttendance(ev.id, nameIn.value, "going", true)) {
+                      closeModal();
+                    }
+                  },
+                })
+              : null,
+            el("button", {
+              class: "btn sub",
+              style: "flex:1",
+              text: "代わりにキャンセル",
+              onclick: async () => {
+                if (
+                  await registerAttendance(ev.id, nameIn.value, "canceled", true)
+                ) {
+                  closeModal();
+                }
+              },
+            })
+          )
         )
       );
     }
@@ -407,7 +440,7 @@
     }
     if (opts.openDetail) {
       kids.push(
-        el("p", { class: "meta", text: "枠をタップすると詳細が開きます。" })
+        el("p", { class: "meta", text: "タップすると詳しい案内が開きます。" })
       );
     }
     if (opts.extra) kids.push(opts.extra);
@@ -563,20 +596,14 @@
     root.append(
       el("p", {
         class: "meta",
-        text: "公開から直近4週間分。一般表示は開催の3か月前から。講師はタイトル直下、参加費は「円」、NEWは見本より2pt大。",
+        text: "最近のお知らせです。気になる行事をタップすると、くわしい案内が開きます。",
       }),
       list
     );
     window.AnApi.listEvents("notice")
       .then((r) => {
         const items = r.events || [];
-        const weeks = (r.rules && r.rules.noticeWeeks) || 4;
-        list.replaceChildren(
-          el("p", {
-            class: "meta",
-            text: "表示ルール: 公開日より " + weeks + " 週間以内の告知。",
-          })
-        );
+        list.replaceChildren();
         if (!items.length) {
           list.append(el("p", { text: "お知らせはまだありません。" }));
           return;
@@ -636,17 +663,17 @@
     return el(
       "div",
       { class: "card" },
-      el("h3", { text: "参加／キャンセル（ご本人）" }),
+      el("h3", { text: "参加・キャンセルの登録" }),
       el("p", {
         class: "meta",
-        text: "本人登録が基本です。公開中の行事にご自身のお名前で登録できます。管理者も変更できます。",
+        text: "ご自身のお名前で登録してください。うまくいかないときは、管理者にお手伝いいただけます。",
       }),
-      el("label", { class: "f", text: "イベントID" }, eventIn),
+      el("label", { class: "f", text: "行事" }, eventIn),
       el("label", { class: "f", text: "お名前" }, nameIn),
-      el("label", { class: "f", text: "操作" }, statusSel),
+      el("label", { class: "f", text: "どうしますか" }, statusSel),
       el("button", {
         class: "btn wide",
-        text: "反映する",
+        text: "登録する",
         onclick: submitSelf,
       })
     );
@@ -708,34 +735,32 @@
           proxy: true,
         });
         toast(
-          (statusSel.value === "going" ? "代行で参加にしました: " : "代行でキャンセルしました: ") +
+          (statusSel.value === "going" ? "代わりに参加へ: " : "代わりにキャンセルへ: ") +
             (r.attendance && r.attendance.member_name
               ? r.attendance.member_name
               : member_name)
         );
         nameIn.value = "";
       } catch (err) {
-        toast(err.message || "代行操作に失敗");
+        toast(err.message || "登録できませんでした");
       }
     }
 
-    return el(
-      "div",
-      { class: "card" },
-      el("h3", { text: "管理者などの変更（代行）" }),
+    return makerPanel(
+      "代わりの登録（お手伝い）",
       el("p", {
         class: "meta",
         text: session.capabilities.proxyGoing
-          ? "本人登録が基本。管理者／制作代行も参加・キャンセルを変更可。入力者はキャンセルのみ。"
-          : "本人登録が基本。入力者はキャンセル代行のみ。参加の変更は管理者／制作代行。",
+          ? "ご本人の登録が基本です。電話などで受けた内容を、代わりに登録できます。"
+          : "ご本人の登録が基本です。キャンセルのお手伝いだけできます。",
       }),
-      el("label", { class: "f", text: "イベントID" }, eventIn),
+      el("label", { class: "f", text: "行事" }, eventIn),
       el("label", { class: "f", text: "お名前（名簿）" }, memberSel),
-      el("label", { class: "f", text: "新規名前" }, nameIn),
-      el("label", { class: "f", text: "操作" }, statusSel),
+      el("label", { class: "f", text: "新しいお名前" }, nameIn),
+      el("label", { class: "f", text: "内容" }, statusSel),
       el("button", {
         class: "btn wide",
-        text: "代行で反映する",
+        text: "代わりに登録する",
         onclick: submitProxy,
       })
     );
@@ -747,7 +772,10 @@
     const proxy = attendanceProxyCard();
     if (proxy) root.append(proxy);
     root.append(
-      el("div", { class: "note" }, "集計画面に参加者削除ボタンは置きません（削除は記録メモ側）。")
+      el("div", {
+        class: "note",
+        text: "この画面では、参加者のお名前を消すボタンはありません（必要なときは記録メモ側で扱います）。",
+      })
     );
     return root;
   }
@@ -774,12 +802,7 @@
   }
 
   function igPanel() {
-    if (!session.capabilities.memos) {
-      return el("div", {
-        class: "note",
-        text: "インスタ文面ツールは管理者／制作代行向けです。",
-      });
-    }
+    if (!session.capabilities.memos) return null;
     const out = el("pre", {
       class: "prebox",
       text: "下のボタンで告知／報告の文面を表示します。",
@@ -843,10 +866,8 @@
       }
     }
 
-    return el(
-      "div",
-      { class: "card ig-card" },
-      el("h3", { text: "📷 インスタ準自動（文面コピー＋写真欄）" }),
+    return makerPanel(
+      "📷 インスタ準自動（文面コピー＋写真欄）",
       el("p", {
         class: "meta",
         text: "API自動投稿はまだなし。告知写真は既存写真欄OK。開催報告は別アップロード枠。",
@@ -1073,10 +1094,8 @@
       step: "0.1",
       "aria-label": "未利用月数",
     });
-    return el(
-      "div",
-      { class: "card" },
-      el("h3", { text: "未利用の自動削除（試験）" }),
+    return makerPanel(
+      "未利用の自動削除（試験）",
       el("p", {
         class: "meta",
         text: "本番 Cron は日次。基準は記録メモ更新日（メモ未作成なら加入の created_at）。",
@@ -1293,7 +1312,7 @@
           el("h3", { text: "承認キュー（管理者）" }),
           el("p", {
             class: "meta",
-            text: "承認で公開＋グループLINEへ1通（いまはスタブ送信＋ログ）。",
+            text: "承認で公開し、グループLINEへお知らせを出します。",
           })
         );
         const items = r.events || [];
@@ -1315,10 +1334,7 @@
               text: "承認して公開",
               onclick: async () => {
                 const res = await window.AnApi.approveEvent(ev.id);
-                toast(
-                  "公開しました。LINE: " +
-                    ((res.lineNotify && res.lineNotify.text) || "スタブ")
-                );
+                toast("公開しました");
                 refreshQueue();
                 refreshMine();
               },
@@ -1420,9 +1436,17 @@
     if (!session.capabilities.editEvents) {
       root.append(
         stubCard("募集入力", [
-          "入力者／管理者／制作代行でログインすると使えます。",
-          "確定: 入力者は下書き／編集。公開・メモ・加入削除は管理者／制作代行。",
+          "入力者または管理者でログインすると使えます。",
         ])
+      );
+      root.append(
+        makerPanel(
+          null,
+          el("p", {
+            class: "meta",
+            text: "入力者は下書き／編集。公開・メモ・加入削除は管理者／制作代行。",
+          })
+        )
       );
     } else {
       announceForm(root);
@@ -1447,20 +1471,24 @@
           class: "meta",
           text: "閲覧はログイン不要。LINE ログインは必須にしません。",
         }),
-          el(
+        el("p", {
+          class: "note",
+          text: "参加やキャンセルは、ご自身で登録できます。困ったときは管理者にお手伝いいただけます。",
+        }),
+        el(
           "p",
-          { class: "note" },
-          "初加入（名前自己入力）は ",
-          el("a", { href: "join.html", text: "join.html" }),
-          " へ。参加／キャンセルは本人登録が基本で、管理者も変更できます。"
+          { class: "meta" },
+          "はじめての方は ",
+          el("a", { href: "join.html", text: "受付ページ" }),
+          " からお名前を登録してください。"
         ),
         session.capabilities.memos || session.capabilities.editEvents
           ? el(
               "p",
-              { class: "note" },
-              "受付／一覧の QR 印刷は ",
-              el("a", { href: "qr.html", text: "qr.html" }),
-              " へ。"
+              { class: "meta" },
+              "印刷用のQRは ",
+              el("a", { href: "qr.html", text: "こちら" }),
+              "。"
             )
           : null
       )
@@ -1494,7 +1522,7 @@
         )
       );
       if (session.capabilities.manageAdmins) {
-        const slotBox = el("div", { class: "card" }, el("h3", { text: "管理者3枠（A・B・C 仮登録→差し替え）" }));
+        const slotBox = makerPanel("管理者3枠（差し替え）");
         const slotList = el("div");
         const assignName = el("input", {
           class: "t",
@@ -1512,7 +1540,7 @@
         slotBox.append(
           el("p", {
             class: "meta",
-            text: "確定: 仮登録表示名は A・B・C。ここで本番名に差し替えます。",
+            text: "仮登録表示名は A・B・C。ここで本番名に差し替えます。",
           }),
           slotList,
           el("label", { class: "f", text: "枠" }, assignSlot),
@@ -1560,11 +1588,11 @@
         }).catch((err) => toast(err.message));
         root.append(slotBox);
 
-        const lineBox = el("div", { class: "card" },
-          el("h3", { text: "LINE接続設定枠（スタブ）" }),
+        const lineBox = makerPanel(
+          "LINE接続設定枠",
           el("p", {
             class: "meta",
-            text: "確定: LINE公式未取得。接続枠のみ・本番 push なし（スタブ継続）。",
+            text: "公式未取得のため接続枠のみ。本番への送信はまだしません。",
           })
         );
         const ch = el("input", { class: "t", placeholder: "チャネルID", "aria-label": "チャネルID" });
@@ -1590,7 +1618,7 @@
                 line_group_id: gid.value,
                 line_connected: "0",
               });
-              toast("LINE接続枠を保存しました（スタブ）");
+              toast("LINE接続枠を保存しました");
             },
           })
         );
@@ -1598,11 +1626,11 @@
 
         if (session.role === "maker" || session.role === "admin") {
           root.append(
-            el("div", { class: "card" },
-              el("h3", { text: "制作代行の無効化" }),
+            makerPanel(
+              "制作代行の無効化",
               el("p", {
                 class: "meta",
-                text: "移管後に制作代行を止めます。パスフレーズ自体のローテも忘れずに。",
+                text: "移管後に制作代行を止めます。パスのローテも忘れずに。",
               }),
               el("button", {
                 class: "btn red wide",
@@ -1660,9 +1688,7 @@
         el("h3", { text: "ログイン" }),
         el("p", {
           class: "meta",
-          text: window.AnApi.usingMock()
-            ? "モック用コード: editor-demo / admin-demo / maker-demo"
-            : "Workers Secrets（または開発フォールバック）のコードを使います。",
+          text: "入力者・管理者の方がお使いになる画面です。お名前とコードを入れてください。",
         }),
         el("label", { class: "f", text: "名前" }, nameIn),
         el("label", { class: "f", text: "立場" }, roleIn),

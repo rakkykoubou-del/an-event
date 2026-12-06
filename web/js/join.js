@@ -52,20 +52,20 @@
           class: "join-notice-small",
           text:
             msg.notice_small ||
-            "ご注意: 1年以上ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
+            "ご注意: しばらくご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
         }),
         el("p", {
           class: "meta",
           text: result.is_new
-            ? "お名前を登録しました。"
-            : "すでに登録のあるお名前です（最終利用を更新しました）。",
+            ? "お名前を受け付けました。"
+            : "以前登録のあるお名前です。またよろしくお願いいたします。",
         }),
         el("p", {
           class: "note",
           text:
             "登録名: " +
             ((result.member && result.member.name) || "") +
-            "。参加／キャンセルは本人登録が基本です。管理者も変更できます。",
+            "。行事への参加やキャンセルは、ご自身で登録できます。困ったときは管理者にお手伝いいただけます。",
         }),
         el(
           "div",
@@ -74,7 +74,7 @@
         )
       )
     );
-    $("banner").textContent = "登録完了";
+    $("banner").textContent = "登録が完了しました";
     $("banner").classList.add("ok");
   }
 
@@ -84,17 +84,17 @@
       headline: "ご参加ありがとうございます。",
       notice: {
         small:
-          "ご注意: 1年以上ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
+          "ご注意: しばらくご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
         name_hint:
-          "お名前は平仮名・漢字どちらでも構いません。下の名前に限らず、苗字のみ・ニックネームも登録できます。",
+          "お名前は平仮名でも漢字でも大丈夫です。下の名前だけでなく、苗字だけやニックネームでも登録できます。",
       },
     };
     try {
       copy = await window.AnApi.joinCopy();
-      $("banner").textContent = "API 接続OK · 初加入";
+      $("banner").textContent = "受付・初加入";
       $("banner").classList.add("ok");
     } catch (_) {
-      $("banner").textContent = "オフライン／モック · 初加入";
+      $("banner").textContent = "受付・初加入";
     }
 
     const nameIn = el("input", {
@@ -130,14 +130,14 @@
         renderDone(result);
         toast(result.is_new ? "ご登録ありがとうございます" : "おかえりなさい");
       } catch (e) {
-        err.textContent = e.message || "登録に失敗しました";
+        err.textContent = e.message || "登録に失敗しました。少し時間をおいてもう一度どうぞ。";
         err.hidden = false;
       }
     }
 
     const nameHint =
       (copy.notice && copy.notice.name_hint) ||
-      "お名前は平仮名・漢字どちらでも構いません。下の名前に限らず、苗字のみ・ニックネームも登録できます。";
+      "お名前は平仮名でも漢字でも大丈夫です。下の名前だけでなく、苗字だけやニックネームでも登録できます。";
 
     root.replaceChildren(
       el(
@@ -151,18 +151,18 @@
           class: "join-notice-small",
           text:
             (copy.notice && (copy.notice.small || copy.notice.detail)) ||
-            "ご注意: 1年以上ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
+            "ご注意: しばらくご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
         }),
         el("p", {
           class: "meta",
-          text: "下のお名前を入力して、名簿に登録してください。",
+          text: "下のお名前を入れて、名簿に登録してください。",
         }),
         el("p", { class: "note", text: nameHint })
       ),
       el(
         "div",
         { class: "card" },
-        el("label", { class: "f", text: "お名前（自己入力）" }, nameIn),
+        el("label", { class: "f", text: "お名前" }, nameIn),
         err,
         el("button", {
           class: "btn wide",

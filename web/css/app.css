@@ -28,6 +28,15 @@ header.top select,header.top button{background:#fff;color:var(--ink);border:0;bo
 .banner{background:var(--amber-weak);color:var(--amber);border-bottom:2px solid #e6c97a;padding:8px 14px;font-size:.8rem}
 .banner.ok{background:var(--green-weak);color:var(--green);border-bottom-color:var(--green)}
 .banner.err{background:var(--red-weak);color:var(--red);border-bottom-color:var(--red)}
+.banner .demo-only{display:block;margin-top:4px;font-weight:700}
+/* 制作中メモ／デモ説明（本番コピーと分離） */
+.maker-panel{
+  border:2px dashed var(--amber);background:var(--amber-weak);border-radius:16px;padding:14px;margin:12px 0;
+}
+.maker-panel > .maker-label{
+  display:inline-block;font-size:.75rem;font-weight:800;letter-spacing:.04em;
+  color:var(--amber);margin:0 0 8px;padding:2px 8px;border:2px solid var(--amber);border-radius:8px;
+}
 h2{font-size:1.25rem;margin:18px 0 10px;border-left:8px solid var(--ai);padding-left:10px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
 .card h3{margin:0 0 4px;font-size:1.15rem}

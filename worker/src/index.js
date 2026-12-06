@@ -1231,11 +1231,9 @@ async function handleApi(request, env) {
         detail: stripMeyasu(cfg.join_notice_detail) || detailDefault,
         purge_months: months,
         small:
-          "ご注意: " +
-          (cfg.join_notice_years_label || "1年以上") +
-          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
+          "ご注意: しばらくご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
         name_hint:
-          "お名前は平仮名・漢字どちらでも構いません。下の名前に限らず、苗字のみ・ニックネームも登録できます。",
+          "お名前は平仮名でも漢字でも大丈夫です。下の名前だけでなく、苗字だけやニックネームでも登録できます。",
       },
     });
   }
@@ -1271,14 +1269,12 @@ async function handleApi(request, env) {
       message: {
         headline: "ご参加ありがとうございます。",
         notice_small:
-          "ご注意: " +
-          (cfg.join_notice_years_label || "1年以上") +
-          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
+          "ご注意: しばらくご利用がない場合、参加の記録やメモは自動で削除されることがあります。",
         detail:
           stripMeyasu(cfg.join_notice_detail) ||
           "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります。",
       },
-      note: "参加／キャンセルは本人登録が基本です。管理者も変更できます。",
+      note: "ご自身で参加・キャンセルを登録できます。困ったときは管理者にお手伝いいただけます。",
     });
   }
 
@@ -1298,7 +1294,7 @@ async function handleApi(request, env) {
     return json({
       ok: true,
       member: { id: member.id, name: member.name, role: member.role },
-      note: "参加／キャンセルは本人登録が基本です。管理者も変更できます。",
+      note: "ご自身で参加・キャンセルを登録できます。困ったときは管理者にお手伝いいただけます。",
     });
   }
 
