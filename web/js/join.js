@@ -89,7 +89,7 @@
       maxlength: "40",
       autocomplete: "name",
       "aria-label": "お名前",
-      placeholder: "例）山田 花子",
+      placeholder: "あおい",
     });
     const err = el("p", { class: "err", id: "joinErr" });
     err.hidden = true;
