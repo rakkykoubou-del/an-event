@@ -494,6 +494,7 @@
   function memosPanel() {
     if (!session.capabilities.memos) return null;
     const list = el("div", { id: "memoList" });
+    const historyBox = el("div", { id: "memoHistory", class: "memo-history" });
     const bodyIn = el("textarea", {
       class: "t",
       "aria-label": "記録メモ本文",
@@ -502,15 +503,64 @@
     const memberSel = el("select", { class: "t", "aria-label": "対象メンバー" });
     memberSel.append(el("option", { value: "", text: "メンバーを選択" }));
 
+    async function loadDetail(memberId) {
+      historyBox.replaceChildren(el("p", { class: "meta", text: "読み込み中…" }));
+      if (!memberId) {
+        bodyIn.value = "";
+        historyBox.replaceChildren(
+          el("p", { class: "meta", text: "メンバーを選ぶと参加履歴が出ます。" })
+        );
+        return;
+      }
+      try {
+        const detail = await window.AnApi.getMemo(memberId);
+        bodyIn.value = (detail.memo && detail.memo.body) || "";
+        const hist = detail.attendance_history || [];
+        historyBox.replaceChildren(
+          el("h4", { text: "参加行事（履歴）" }),
+          hist.length
+            ? null
+            : el("p", { class: "meta", text: "まだ参加記録がありません。" }),
+          ...hist.map((h) =>
+            el(
+              "div",
+              { class: "arow" },
+              el("span", {
+                class: "an",
+                text: h.event_title || h.event_id || "（行事）",
+              }),
+              el("span", {
+                class: "badge b-gray",
+                text:
+                  h.status === "going"
+                    ? "参加"
+                    : h.status === "canceled"
+                      ? "キャンセル"
+                      : h.status || "",
+              }),
+              el("span", {
+                class: "meta",
+                text: [h.event_date, h.event_time].filter(Boolean).join(" "),
+              })
+            )
+          )
+        );
+      } catch (err) {
+        historyBox.replaceChildren(el("p", { class: "err", text: err.message }));
+      }
+    }
+
     async function refresh() {
       try {
         const members = await window.AnApi.listMembers();
+        const keep = memberSel.value;
         memberSel.replaceChildren(el("option", { value: "", text: "メンバーを選択" }));
         (members.members || []).forEach((m) => {
           memberSel.append(
             el("option", { value: m.id, text: m.name + "（" + m.role + "）" })
           );
         });
+        if (keep) memberSel.value = keep;
         const memos = await window.AnApi.listMemos();
         list.replaceChildren();
         (memos.memos || []).forEach((m) => {
@@ -526,10 +576,13 @@
         if (!(memos.memos || []).length) {
           list.append(el("p", { class: "meta", text: "まだメモはありません。" }));
         }
+        await loadDetail(memberSel.value);
       } catch (err) {
         list.replaceChildren(el("p", { class: "err", text: err.message }));
       }
     }
+
+    memberSel.addEventListener("change", () => loadDetail(memberSel.value));
 
     const box = el(
       "div",
@@ -537,10 +590,11 @@
       el("h3", { text: "記録メモ（管理者のみ）" }),
       el("p", {
         class: "meta",
-        text: "非管理者には API も画面も出しません。開設直後は制作代行も可。",
+        text: "管理者3名＋制作代行のみ。非管理者には API も画面も出しません。加入者削除はこの画面だけ。",
       }),
       el("label", { class: "f", text: "対象" }, memberSel),
-      el("label", { class: "f", text: "メモ" }, bodyIn),
+      historyBox,
+      el("label", { class: "f", text: "メモ（住まい・趣味・世代など自由入力）" }, bodyIn),
       el("div", { class: "btns" },
         el("button", {
           class: "btn grow",
@@ -553,7 +607,6 @@
             try {
               await window.AnApi.saveMemo(memberSel.value, bodyIn.value);
               toast("メモを保存しました");
-              bodyIn.value = "";
               refresh();
             } catch (err) {
               toast(err.message || "保存失敗");
@@ -572,6 +625,8 @@
             try {
               await window.AnApi.deleteMember(memberSel.value);
               toast("削除しました");
+              memberSel.value = "";
+              bodyIn.value = "";
               refresh();
             } catch (err) {
               toast(err.message || "削除失敗");
@@ -579,10 +634,78 @@
           },
         })
       ),
+      el("h4", { text: "メモ一覧" }),
       list
     );
     refresh();
     return box;
+  }
+
+  function purgePanel() {
+    if (!session.capabilities.memos) return null;
+    const out = el("pre", { class: "prebox", id: "purgeOut", text: "未実行" });
+    const monthsIn = el("input", {
+      class: "t",
+      type: "number",
+      value: "14",
+      min: "0",
+      step: "0.1",
+      "aria-label": "未利用月数",
+    });
+    return el(
+      "div",
+      { class: "card" },
+      el("h3", { text: "未利用の自動削除（試験）" }),
+      el("p", {
+        class: "meta",
+        text: "本番 Cron は日次。ここは短い閾値でのドライラン／本削除試験用。基準は last_active_at。",
+      }),
+      el("label", { class: "f", text: "閾値（か月）" }, monthsIn),
+      el(
+        "div",
+        { class: "btns" },
+        el("button", {
+          class: "btn sub grow",
+          text: "ドライラン",
+          onclick: async () => {
+            try {
+              const r = await window.AnApi.purgeInactive({
+                months: Number(monthsIn.value),
+                dry_run: true,
+              });
+              out.textContent = JSON.stringify(r, null, 2);
+              toast("候補 " + (r.candidateCount || 0) + " 件");
+            } catch (err) {
+              toast(err.message || "失敗");
+            }
+          },
+        }),
+        el("button", {
+          class: "btn red grow",
+          text: "本削除を実行",
+          onclick: async () => {
+            if (
+              !confirm(
+                "本当に未利用メンバーを削除しますか？（試験用の短い月数に注意）"
+              )
+            ) {
+              return;
+            }
+            try {
+              const r = await window.AnApi.purgeInactive({
+                months: Number(monthsIn.value),
+                execute: true,
+              });
+              out.textContent = JSON.stringify(r, null, 2);
+              toast("削除 " + (r.deleted_members || 0) + " 名");
+            } catch (err) {
+              toast(err.message || "失敗");
+            }
+          },
+        })
+      ),
+      out
+    );
   }
 
   function field(label, input) {
@@ -871,9 +994,18 @@
         el("p", {
           class: "meta",
           text: "閲覧はログイン不要。LINE ログインは必須にしません。",
-        })
+        }),
+        el(
+          "p",
+          { class: "note" },
+          "初加入（名前自己入力）は ",
+          el("a", { href: "join.html", text: "join.html" }),
+          " へ。参加／キャンセルは管理者が代行します。"
+        )
       )
     );
+    const purge = purgePanel();
+    if (purge) root.append(purge);
 
     if (session.member) {
       root.append(
@@ -1197,6 +1329,9 @@
         capabilities: me.capabilities,
         slot: me.slot,
       };
+      if (me.member && window.AnApi.ping) {
+        window.AnApi.ping().catch(() => {});
+      }
     } catch (_) {
       window.AnApi.setToken("");
       session = {

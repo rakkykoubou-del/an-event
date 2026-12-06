@@ -109,3 +109,20 @@ nav.toptabs button[aria-current="page"]{background:var(--ai);color:#fff}
 textarea.t.bring{min-height:110px;resize:vertical}
 .queue-item{border-left:6px solid var(--amber);padding-left:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* 初加入 */
+.join-page header.top .join-sub{margin:6px 0 0;font-size:.9rem;opacity:.9}
+.join-hero{margin:18px 0 8px}
+.join-thanks{
+  font-size:1.55rem;font-weight:800;letter-spacing:.04em;
+  margin:0 0 10px;border:0;padding:0;color:var(--ai);line-height:1.35;
+}
+.join-notice-small{
+  font-size:.85rem;color:var(--sub);margin:0 0 12px;line-height:1.55;
+}
+.memo-history{margin:10px 0;padding:8px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.memo-history h4,.card h4{margin:10px 0 6px;font-size:1rem}
+.bottombar a.bb-link{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:48px;border-radius:12px;border:2px solid var(--ai);
+  background:#fff;color:var(--ai);font-weight:700;text-decoration:none;
+}

@@ -213,17 +213,101 @@ async function sendInstagramStub(env, payload) {
   };
 }
 
-async function purgeInactiveHook(env) {
-  const row = await env.DB.prepare(
-    "SELECT value FROM config WHERE key = 'purge_inactive_months'"
+/**
+ * 14か月（既定）未利用メンバーを少量バッチ削除。
+ * 仮決め: last_active_at 基準。職員ロールは対象外。
+ * @param {Env} env
+ * @param {{ months?: number, limit?: number, dryRun?: boolean }} opts
+ */
+async function purgeInactiveMembers(env, opts = {}) {
+  const cfg = await configMap(env, [
+    "purge_inactive_months",
+    "purge_batch_size",
+  ]);
+  const months = Number(opts.months ?? cfg.purge_inactive_months ?? 14);
+  const limit = Math.min(
+    50,
+    Math.max(1, Number(opts.limit ?? cfg.purge_batch_size ?? 20))
+  );
+  const dryRun = Boolean(opts.dryRun);
+  // SQLite: datetime(COALESCE(last_active_at, created_at)) < datetime('now', '-14 months')
+  const cutoffArg = `-${months} months`;
+  const candidates = await env.DB.prepare(
+    `SELECT id, name, role, last_active_at, created_at FROM members
+     WHERE role = 'member'
+       AND datetime(COALESCE(last_active_at, created_at)) < datetime('now', ?)
+     ORDER BY COALESCE(last_active_at, created_at) ASC
+     LIMIT ?`
   )
-    .first()
-    .catch(() => null);
-  return {
-    ran: false,
-    stub: true,
-    months: Number(row?.value || 14),
+    .bind(cutoffArg, limit)
+    .all();
+  const list = candidates.results || [];
+  let deletedMembers = 0;
+  let deletedMemos = 0;
+  let deletedAttendance = 0;
+  const deletedIds = [];
+
+  if (!dryRun) {
+    for (const m of list) {
+      const a = await env.DB.prepare(
+        "DELETE FROM attendance WHERE member_id = ?"
+      )
+        .bind(m.id)
+        .run();
+      deletedAttendance += a.meta?.changes || 0;
+      const mem = await env.DB.prepare("DELETE FROM memos WHERE member_id = ?")
+        .bind(m.id)
+        .run();
+      deletedMemos += mem.meta?.changes || 0;
+      const del = await env.DB.prepare("DELETE FROM members WHERE id = ?")
+        .bind(m.id)
+        .run();
+      if (del.meta?.changes) {
+        deletedMembers += 1;
+        deletedIds.push(m.id);
+      }
+    }
+  } else {
+    deletedIds.push(...list.map((m) => m.id));
+  }
+
+  const result = {
+    ran: true,
+    stub: false,
+    months,
+    limit,
+    dryRun,
+    candidateCount: list.length,
+    deleted_members: dryRun ? 0 : deletedMembers,
+    deleted_memos: dryRun ? 0 : deletedMemos,
+    deleted_attendance: dryRun ? 0 : deletedAttendance,
+    candidates: list.map((m) => ({
+      id: m.id,
+      name: m.name,
+      last_active_at: m.last_active_at,
+    })),
   };
+
+  const logId = crypto.randomUUID();
+  await env.DB.prepare(
+    `INSERT INTO purge_log (id, months, batch_size, deleted_members, deleted_memos, deleted_attendance, dry_run, detail)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      logId,
+      months,
+      limit,
+      result.deleted_members,
+      result.deleted_memos,
+      result.deleted_attendance,
+      dryRun ? 1 : 0,
+      JSON.stringify({ deletedIds, candidateCount: list.length })
+    )
+    .run()
+    .catch(() => null);
+
+  console.log("[cron] purge", JSON.stringify(result));
+  return { ...result, logId };
 }
 
 /** @param {Request} request @param {Env} env */
@@ -434,6 +518,9 @@ async function handleApi(request, env) {
       "line_official_account_name",
       "line_group_id",
       "maker_enabled",
+      "purge_inactive_months",
+      "purge_batch_size",
+      "join_notice_years_label",
     ]);
     return json({
       ok: true,
@@ -459,11 +546,18 @@ async function handleApi(request, env) {
         },
         inactivity: {
           basis: cfg.inactivity_basis || "last_active_at",
-          touchOn: String(cfg.inactivity_touch_on || "login,attendance").split(
-            ","
-          ),
-          months: 14,
+          touchOn: String(
+            cfg.inactivity_touch_on || "login,attendance,app_open"
+          ).split(","),
+          months: Number(cfg.purge_inactive_months || 14),
+          batchSize: Number(cfg.purge_batch_size || 20),
           pendingUserConfirm: true,
+        },
+        join: {
+          headline: "ご参加ありがとうございます。",
+          yearsLabel: cfg.join_notice_years_label || "1年以上",
+          selfNameEntry: true,
+          attendanceIsProxyOnly: true,
         },
         instagram: {
           mode: cfg.ig_mode || "semi",
@@ -831,7 +925,83 @@ async function handleApi(request, env) {
     return json({ ok: true, members: rows.results || [] });
   }
 
-  // 名前だけの名簿登録（閲覧者の自己名。参加表明の主経路ではない）
+  // 公開: 初加入案内文
+  if (path === "/api/join/copy" && request.method === "GET") {
+    const cfg = await configMap(env, [
+      "join_notice_years_label",
+      "join_notice_detail",
+      "purge_inactive_months",
+    ]);
+    const months = Number(cfg.purge_inactive_months || 14);
+    return json({
+      ok: true,
+      headline: "ご参加ありがとうございます。",
+      notice: {
+        years_label: cfg.join_notice_years_label || "1年以上",
+        detail:
+          cfg.join_notice_detail ||
+          "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります（目安: 1年2か月未利用）。",
+        purge_months: months,
+        small:
+          "ご注意: " +
+          (cfg.join_notice_years_label || "1年以上") +
+          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります（目安: " +
+          months +
+          "か月＝1年2か月未利用）。",
+      },
+    });
+  }
+
+  // 公開: 初加入（名前自己入力。出席登録ではない）
+  if (path === "/api/join" && request.method === "POST") {
+    const body = await readBody(request);
+    const nr = cleanName(body.name);
+    if (!nr.ok) return json({ ok: false, error: "bad_name", message: nr.msg }, 400);
+    const existing = await env.DB.prepare(
+      "SELECT id, name, role FROM members WHERE name = ?"
+    )
+      .bind(nr.name)
+      .first();
+    const member = await upsertMember(env.DB, nr.name, "member");
+    const cfg = await configMap(env, [
+      "join_notice_years_label",
+      "join_notice_detail",
+      "purge_inactive_months",
+    ]);
+    const months = Number(cfg.purge_inactive_months || 14);
+    return json({
+      ok: true,
+      is_new: !existing,
+      member: {
+        id: member.id,
+        name: member.name,
+        role: member.role,
+        last_active_at: member.last_active_at,
+      },
+      message: {
+        headline: "ご参加ありがとうございます。",
+        notice_small:
+          "ご注意: " +
+          (cfg.join_notice_years_label || "1年以上") +
+          "ご利用がない場合、参加の記録やメモは自動で削除されることがあります（目安: " +
+          months +
+          "か月未利用）。",
+        detail:
+          cfg.join_notice_detail ||
+          "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります。",
+      },
+      note: "行事への参加登録は管理者が代行します",
+    });
+  }
+
+  // ログイン中: 最終利用を更新（開いたとき）
+  if (path === "/api/me/ping" && request.method === "POST") {
+    if (!user.member) return unauthorized();
+    await touchLastActive(env.DB, user.member.id);
+    return json({ ok: true, at: new Date().toISOString() });
+  }
+
+  // 名前だけの名簿登録（互換。参加表明の主経路ではない）
   if (path === "/api/members/register" && request.method === "POST") {
     const body = await readBody(request);
     const nr = cleanName(body.name);
@@ -842,6 +1012,28 @@ async function handleApi(request, env) {
       member: { id: member.id, name: member.name, role: member.role },
       note: "参加登録（出席）は管理者が代行します",
     });
+  }
+
+  // 管理者: 未利用削除の手動実行／ドライラン（短い閾値で試験可）
+  // 既定は dry_run。本削除は execute:true のときのみ。
+  if (path === "/api/admin/purge-inactive" && request.method === "POST") {
+    if (!user.member || (user.role !== "admin" && user.role !== "maker")) {
+      return forbid("未利用削除の手動実行は管理者／制作代行のみ");
+    }
+    const body = await readBody(request);
+    const months =
+      body.months != null && body.months !== ""
+        ? Number(body.months)
+        : undefined;
+    const limit =
+      body.limit != null && body.limit !== "" ? Number(body.limit) : undefined;
+    const dryRun = body.execute !== true;
+    const result = await purgeInactiveMembers(env, {
+      months: Number.isFinite(months) ? months : undefined,
+      limit: Number.isFinite(limit) ? limit : undefined,
+      dryRun,
+    });
+    return json({ ok: true, ...result });
   }
 
   // 参加代行
@@ -917,11 +1109,17 @@ async function handleApi(request, env) {
     return json({ ok: true, attendees: rows.results || [] });
   }
 
-  // 記録メモ（管理者／制作代行のみ）
+  // 記録メモ（管理者／制作代行のみ）＋参加履歴
   if (path === "/api/memos" && request.method === "GET") {
     if (!canManageMemos(user.role)) return forbid("記録メモは管理者／制作代行のみ");
     const memberId = url.searchParams.get("member_id");
     if (memberId) {
+      const member = await env.DB.prepare(
+        "SELECT id, name, role, last_active_at, created_at FROM members WHERE id = ?"
+      )
+        .bind(memberId)
+        .first();
+      if (!member) return json({ ok: false, error: "member_not_found" }, 404);
       const row = await env.DB.prepare(
         `SELECT memos.*, members.name AS member_name
          FROM memos JOIN members ON members.id = memos.member_id
@@ -929,7 +1127,29 @@ async function handleApi(request, env) {
       )
         .bind(memberId)
         .first();
-      return json({ ok: true, memo: row || null });
+      const history = await env.DB.prepare(
+        `SELECT a.event_id, a.status, a.updated_at, e.title AS event_title,
+                e.event_date, e.event_time, e.status AS event_status
+         FROM attendance a
+         LEFT JOIN events e ON e.id = a.event_id
+         WHERE a.member_id = ?
+         ORDER BY COALESCE(e.event_date, a.updated_at) DESC
+         LIMIT 100`
+      )
+        .bind(memberId)
+        .all();
+      return json({
+        ok: true,
+        memo: row || {
+          member_id: memberId,
+          member_name: member.name,
+          body: "",
+          updated_at: null,
+          updated_by: null,
+        },
+        member,
+        attendance_history: history.results || [],
+      });
     }
     const rows = await env.DB.prepare(
       `SELECT memos.member_id, memos.body, memos.updated_at, memos.updated_by, members.name AS member_name
@@ -1066,8 +1286,8 @@ export default {
 
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(
-      purgeInactiveHook(env).then((r) => {
-        console.log("[cron] purge hook", JSON.stringify(r));
+      purgeInactiveMembers(env, { dryRun: false }).then((r) => {
+        console.log("[cron] purgeInactive", JSON.stringify(r));
       })
     );
   },

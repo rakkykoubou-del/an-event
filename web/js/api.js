@@ -248,7 +248,14 @@
             basis: "last_active_at",
             touchOn: ["login", "attendance", "app_open"],
             months: 14,
+            batchSize: 20,
             pendingUserConfirm: true,
+          },
+          join: {
+            headline: "ご参加ありがとうございます。",
+            yearsLabel: "1年以上",
+            selfNameEntry: true,
+            attendanceIsProxyOnly: true,
           },
           instagram: {
             mode: "semi",
@@ -259,6 +266,87 @@
           line: { connected: false, stubOnly: true },
           makerEnabled: mockDb.maker_enabled !== "0",
         },
+      };
+    }
+
+    if (path === "/api/join/copy" && method === "GET") {
+      return {
+        ok: true,
+        headline: "ご参加ありがとうございます。",
+        notice: {
+          years_label: "1年以上",
+          purge_months: 14,
+          detail:
+            "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります（目安: 1年2か月未利用）。",
+          small:
+            "ご注意: 1年以上ご利用がない場合、参加の記録やメモは自動で削除されることがあります（目安: 14か月＝1年2か月未利用）。",
+        },
+      };
+    }
+
+    if (path === "/api/join" && method === "POST") {
+      const name = String(body.name || "").trim().slice(0, 40);
+      if (!name) {
+        const e = new Error("名前を入力してください");
+        e.status = 400;
+        throw e;
+      }
+      let member = mockDb.members.find((m) => m.name === name);
+      const isNew = !member;
+      if (!member) {
+        member = {
+          id: "m-" + name,
+          name,
+          role: "member",
+          last_active_at: new Date().toISOString(),
+        };
+        mockDb.members.push(member);
+      } else {
+        member.last_active_at = new Date().toISOString();
+      }
+      return {
+        ok: true,
+        is_new: isNew,
+        member,
+        message: {
+          headline: "ご参加ありがとうございます。",
+          notice_small:
+            "ご注意: 1年以上ご利用がない場合、参加の記録やメモは自動で削除されることがあります（目安: 14か月未利用）。",
+          detail:
+            "しばらくアプリをご利用にならない場合、参加の記録やメモは自動で消えることがあります。",
+        },
+        note: "行事への参加登録は管理者が代行します",
+      };
+    }
+
+    if (path === "/api/me/ping" && method === "POST") {
+      if (!mockDb.user) {
+        const e = new Error("unauthorized");
+        e.status = 401;
+        throw e;
+      }
+      return { ok: true, at: new Date().toISOString() };
+    }
+
+    if (path === "/api/admin/purge-inactive" && method === "POST") {
+      if (!mockDb.user || !caps(mockDb.user.role).memos) {
+        const e = new Error("forbidden");
+        e.status = 403;
+        throw e;
+      }
+      const dryRun = body.execute !== true;
+      const months = Number(body.months || 14);
+      return {
+        ok: true,
+        ran: true,
+        stub: false,
+        months,
+        dryRun,
+        candidateCount: 0,
+        deleted_members: 0,
+        deleted_memos: 0,
+        deleted_attendance: 0,
+        candidates: [],
       };
     }
 
@@ -464,11 +552,46 @@
       return { ok: true, attendees: [], count: 0 };
     }
 
-    if (path === "/api/memos" && method === "GET") {
+    if (path.indexOf("/api/memos") === 0 && method === "GET") {
       if (!mockDb.user || !caps(mockDb.user.role).memos) {
         const e = new Error("記録メモは管理者／制作代行のみ");
         e.status = 403;
         throw e;
+      }
+      const q = path.indexOf("?") >= 0 ? path.split("?")[1] : "";
+      const params = new URLSearchParams(q);
+      const mid = params.get("member_id");
+      if (mid) {
+        const member =
+          mockDb.members.find((m) => m.id === mid) || {
+            id: mid,
+            name: mid,
+            role: "member",
+          };
+        const hist = (mockDb.attendance[""] || [])
+          .concat(
+            Object.keys(mockDb.attendance).flatMap((eid) =>
+              (mockDb.attendance[eid] || [])
+                .filter((a) => a.member_id === mid || a.member_name === member.name)
+                .map((a) => ({
+                  event_id: eid,
+                  status: a.status,
+                  event_title: eid,
+                  updated_at: a.updated_at || null,
+                }))
+            )
+          );
+        return {
+          ok: true,
+          memo: {
+            member_id: mid,
+            member_name: member.name,
+            body: mockDb.memos[mid] || "",
+            updated_at: null,
+          },
+          member,
+          attendance_history: hist,
+        };
       }
       return {
         ok: true,
@@ -589,6 +712,25 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name }),
       }),
+    joinCopy: () => request("/api/join/copy"),
+    join: (name) =>
+      request("/api/join", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name }),
+      }),
+    ping: () =>
+      request("/api/me/ping", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }),
+    purgeInactive: (payload) =>
+      request("/api/admin/purge-inactive", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      }),
     deleteMember: (member_id) =>
       request("/api/members/delete", {
         method: "POST",
@@ -604,6 +746,8 @@
     listAttendance: (event_id) =>
       request("/api/attendance?event_id=" + encodeURIComponent(event_id)),
     listMemos: () => request("/api/memos"),
+    getMemo: (member_id) =>
+      request("/api/memos?member_id=" + encodeURIComponent(member_id)),
     saveMemo: (member_id, body) =>
       request("/api/memos", {
         method: "PUT",

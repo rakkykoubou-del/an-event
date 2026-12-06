@@ -23,13 +23,14 @@ iPhone向けのイベント告知・参加確認 Web アプリです。
 ```
 web/                 # GitHub Pages にデプロイする静的フロント
   index.html
+  join.html          # 初加入（名前自己入力）
   css/app.css
   js/api.js          # API クライアント（未設定時はモック）
-  js/app.js          # 画面骨格
+  js/app.js / join.js
 worker/
   wrangler.toml
-  src/index.js       # /api/health など
-  migrations/        # D1 初期スキーマ
+  src/index.js       # API + Cron 削除
+  migrations/        # D1 スキーマ
 samples/             # 見本 HTML（参照専用）
 ```
 
@@ -49,8 +50,10 @@ python3 -m http.server 8788 --bind 127.0.0.1
 
 - タブ「今月 / お知らせ / 集計 / 募集 / 立場」が切り替わる
 - 未ログインで閲覧できる（立場＝閲覧）
+- `http://127.0.0.1:8788/join.html` で名前自己入力→大見出し「ご参加ありがとうございます。」＋注意文
 - 「立場」で `editor-demo` / `admin-demo` / `maker-demo` ログイン（モック）
-- 管理者で集計の参加代行・募集タブの記録メモが見える
+- 管理者で集計の参加代行・募集タブの記録メモ（履歴＋加入者削除）が見える
+- 集計に参加者削除ボタンがないこと
 - 下段の「戻る」「閉じる」、文字サイズ切替
 
 ### 2. Workers + D1（疎通・認証）
@@ -84,9 +87,19 @@ curl -sS -X POST http://127.0.0.1:8787/api/auth/login \
 
 # 返った token でメモ（管理者以外は 403）
 curl -sS http://127.0.0.1:8787/api/memos -H "authorization: Bearer <token>"
+
+# 初加入（公開）
+curl -sS -X POST http://127.0.0.1:8787/api/join \
+  -H 'content-type: application/json' -d '{"name":"花子"}'
+
+# 未利用削除ドライラン（months を小さくして試験可）
+curl -sS -X POST http://127.0.0.1:8787/api/admin/purge-inactive \
+  -H "authorization: Bearer <token>" -H 'content-type: application/json' \
+  -d '{"months":0.001}'
+# 本削除は {"months":0.001,"execute":true}
 ```
 
-フロントからつなぐ場合は `web/index.html` の:
+フロントからつなぐ場合は `web/index.html` / `web/join.html` の:
 
 ```html
 <meta name="api-base" content="http://127.0.0.1:8787">
@@ -140,7 +153,8 @@ npx wrangler secret put IG_ACCESS_TOKEN
 
 ### Cron
 
-`0 15 * * *`（UTC）で scheduled ハンドラが動きます。foundation では **削除のフックのみ**（本実装は後続）。
+`0 15 * * *`（UTC ≒ JST 翌0:00）で `purgeInactiveMembers` が動きます。  
+`role=member` かつ `COALESCE(last_active_at, created_at)` が **14か月**超の人を少量バッチ削除（メモ・出席も）。職員ロールは対象外。閾値は `config.purge_inactive_months` / 手動 API の `months` で試験可能。
 
 ## 将来の Instagram 自動／準自動投稿の拡張方針
 
@@ -162,9 +176,9 @@ npx wrangler secret put IG_ACCESS_TOKEN
 |---|---|
 | モノレポ骨格・README・Pages 手順 | LINE Messaging 本番接続 |
 | D1 スキーマ＋ Instagram 拡張枠 | IG Graph 自動投稿 |
-| 簡易認証・管理者3枠・制作代行無効化 | 自動削除 Cron 本体 |
-| 告知UI差分・承認／差し戻し・LINEスタブ＋ログ | QR 印刷・移管実施 |
-| メモ／参加代行 API（権限付き） | お知らせ期間ルール本実装 |
+| 簡易認証・管理者3枠・制作代行無効化 | QR 印刷・移管実施 |
+| 告知UI差分・承認／差し戻し・LINEスタブ＋ログ | お知らせ期間ルール本実装 |
+| 初加入・記録メモ履歴・参加代行・14か月 Cron 削除 | |
 
 ## 庵側で後から必要な手作業（この段階では不要なものが多い）
 
