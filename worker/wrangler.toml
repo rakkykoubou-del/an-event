@@ -1,0 +1,29 @@
+# そしじ庵イベント告知 — Cloudflare Workers
+# 秘密情報はリポジトリに書かない。`wrangler secret put` で設定する。
+name = "an-event-api"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+
+# D1 バインド名はコード側 env.DB と一致させる
+[[d1_databases]]
+binding = "DB"
+database_name = "an-event"
+# 初回: wrangler d1 create an-event の出力 database_id に差し替え
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# 14か月未利用削除用（本実装は後続フェーズ。フックのみ）
+[triggers]
+crons = ["0 15 * * *"]
+
+# ローカル開発用のプレースホルダ（本番は Secrets）
+[vars]
+APP_ENV = "development"
+# CORS: GitHub Pages のオリジンをカンマ区切りで列挙
+CORS_ORIGINS = "http://127.0.0.1:8788,http://localhost:8788,https://rakkykoubou-del.github.io"
+
+# 未設定でも Worker は起動する。値は wrangler secret put で入れる:
+# - LINE_CHANNEL_ACCESS_TOKEN
+# - IG_ACCESS_TOKEN（Instagram Graph API・後続。今回は枠のみ）
+# - ADMIN_PASSCODE（仮認証・後続フェーズ）
+# - MAKER_PASSCODE

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="api-base" content="">
+<!-- 本番では Workers の公開 URL を meta api-base か window.__API_BASE__ に設定。
+     空のときはローカルモックで骨格を表示する。CSP の connect-src に API オリジンを追加すること。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:* https://*.workers.dev; base-uri 'none'; form-action 'none'">
+<title>そしじ庵 イベント</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="banner" id="banner" role="status">読み込み中…</div>
+<header class="top">
+  <h1>そしじ庵 イベント</h1>
+  <div class="row">
+    <span style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap" role="group" aria-label="文字の大きさ">
+      <span>文字</span>
+      <button type="button" id="fsDown" aria-label="文字を小さく">小さく</button>
+      <b id="fsNow" aria-live="polite">標準</b>
+      <button type="button" id="fsUp" aria-label="文字を大きく">大きく</button>
+    </span>
+  </div>
+</header>
+<div class="wrap">
+  <div id="topnav"></div>
+  <main id="main"></main>
+  <p class="meta" style="margin-top:18px">起動は QR・Safariブックマーク・LINE内リンク。ホーム画面追加は使いません。閲覧に LINE ログインは不要です。</p>
+</div>
+<nav class="bottombar" aria-label="操作バー">
+  <button type="button" id="btnBack">◀ 戻る</button>
+  <button type="button" class="primary" id="btnClose">閉じる</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
